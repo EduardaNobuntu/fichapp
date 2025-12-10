@@ -1,0 +1,124 @@
+<div class="content">
+  <div *ngIf="showXlsxUpload " style="margin-bottom: 10px;">
+    <button mat-raised-button color="primary" (click)="fileInput.click()">
+      <mat-icon>upload</mat-icon>
+      Importar por .xlsx
+    </button>
+    <input type="file" #fileInput accept=".xlsx" style="display:none" (change)="onXlsxSelected($event)">
+  </div>
+  <div class="header">
+    <mat-icon class="header-icon">view_module</mat-icon>
+    <h2 class="header-title">{{ className }}</h2>
+  </div>
+  <div *ngIf="isSelectable == true"
+    style="display: flex; flex-direction: row; width: 100%; background-color: white; border-radius: 5px; margin-bottom: 5px;">
+  </div>  
+
+
+  <!-- Sessões com Angular Material Expansion Panel (cada sessão é um painel, itens como cards dentro) -->
+  <div>
+  <mat-accordion style="margin-top: 10px;">
+  <!-- Expansion Panel para cada sessão -->
+  <mat-expansion-panel *ngFor="let item of itemsDisplayed; let i = index">
+    <mat-expansion-panel-header>
+      <mat-panel-title style="display: flex; align-items: center; width: 100%;">
+        <div style="display: flex; align-items: center; flex: 1;">
+          <mat-icon style="margin-right: 8px;">folder</mat-icon>
+          <span *ngIf="item.codigoSessao">{{ item.codigoSessao }}</span>
+          <span *ngIf="item.tituloSessao" style="margin-left: 8px; color: #666;">
+            - {{ item.tituloSessao }}
+          </span>
+        </div>
+
+        <!-- Botões de ação (editar / deletar sessão) -->
+        <div style="display: flex; gap: 5px;">
+          <button
+            mat-icon-button
+            color="primary"
+            (click)="$event.stopPropagation(); handleEdit(item)"
+            matTooltip="Editar Sessão"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            color="warn"
+            (click)="$event.stopPropagation(); deleteSubForm(item)"
+            matTooltip="Excluir Sessão"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </mat-panel-title>
+    </mat-expansion-panel-header>
+
+    <!-- Conteúdo do painel -->
+    <div style="padding: 16px;">
+      <button mat-raised-button color="primary" (click)="onAddItem(item)">
+        <mat-icon>add</mat-icon>
+        Adicionar Item
+      </button>
+
+      <div *ngIf="showXlsxUpload" style="margin-bottom: 10px;">
+        <button mat-raised-button color="primary" (click)="fileInput.click()">
+          <mat-icon>upload</mat-icon>
+          Importar por .xlsx
+        </button>
+        <input
+          type="file"
+          #fileInput
+          accept=".xlsx"
+          style="display:none"
+          (change)="onXlsxSelected($event, item.codigoSessao, i)"
+        />
+      </div>
+
+      <!-- Lista dos subitens -->
+      <div style="margin-top: 16px;">
+        <mat-list *ngIf="item.subitens && item.subitens.length">
+          <mat-list-item *ngFor="let subItem of item.subitens">
+            <div style="display: flex; align-items: center; width: 100%;">
+              <span style="flex: 1;">
+                {{ subItem.descricao || subItem.tituloSessao || subItem.codigo || 'Item' }}
+              </span>
+              <button mat-icon-button color="primary" (click)="handleSubEdit(subItem, item)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="deleteSubItem(subItem, item)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-list-item>
+        </mat-list>
+        <div *ngIf="!item.subitens || !item.subitens.length" style="color: #888; margin-top: 8px;">
+          Nenhum item adicionado ainda.
+        </div>
+      </div>
+    </div>
+  </mat-expansion-panel>
+</mat-accordion>
+
+
+    <!-- Botões para adicionar nova sessão -->
+  </div>
+
+
+  <div *ngIf="isLoading == true" style="margin: auto;">
+    <mat-spinner></mat-spinner>
+  </div>
+
+
+  <!-- Estrutura simples (quando hasWithSession é false) -->
+  <div style="display: flex; flex-direction: row; justify-content:flex-start; width: 100%; margin-top: 10px;">
+    <button mat-fab (click)="openFormOnDialog()" style="margin-right: 10px;">
+      <mat-icon>add</mat-icon>
+    </button>
+  </div>
+
+  <!-- Botão de deletar fora do accordion -->
+  <div style="margin-top: 10px;" *ngIf="selectedItems.length > 0">
+    <button mat-fab color="warn" (click)="deleteSubForm(selectedItems)">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </div>
+</div>

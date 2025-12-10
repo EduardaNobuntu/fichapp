@@ -1,0 +1,93 @@
+{
+    "config":{ 
+        "modified": "2025-04-15T13:01:21.594946Z", 
+        "description": "Cadastro de registro do formulario",  
+        "name": "RegistroDoFormulario", 
+        "apiUrl": "api/registrosDoFormulario",
+        "route": "registrosDoFormulario",
+        "title": { 
+            "pt": "", 
+            "en": "recordsOfFormulario" 
+        }, 
+        "searchableFields": [
+        ], 
+
+        "localStorage": true,
+        "filter": true, 
+        "addNew": true, 
+        "edit": true, 
+        "columnsQuantity": 3,
+        "delete": true,
+        "isFormStepper": false,
+        "isLinearFormStepper": false
+    }, 
+    "attributes": [ 
+        { 
+            "name":"itemDoFormulario", 
+            "type": "string", 
+            "mask": "Texto", 
+            "isRequired": true, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": true, 
+            "visibleForm": true
+        },
+        { 
+            "name":"detalhesDoRegistro", 
+            "type": "string", 
+            "mask": "Texto", 
+            "isRequired": true, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": true, 
+            "visibleForm": true
+        },
+        { 
+            "name":"wasEdited", 
+            "type": "boolean", 
+            "mask": "Boolean", 
+            "isRequired": false, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": false, 
+            "visibleForm": false,
+            "label": {
+                "pt": "Foi Editado",
+                "en": "Was Edited"
+            }
+        },
+        { 
+            "name":"editedBy", 
+            "type": "string", 
+            "mask": "Texto", 
+            "isRequired": false, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": false, 
+            "visibleForm": false,
+            "label": {
+                "pt": "Editado Por",
+                "en": "Edited By"
+            }
+        },
+        { 
+            "name":"editedAt", 
+            "type": "datetime", 
+            "mask": "DateTime", 
+            "isRequired": false, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": false, 
+            "visibleForm": false,
+            "label": {
+                "pt": "Data de Edição",
+                "en": "Edited At"
+            }
+        }
+    ] 
+}

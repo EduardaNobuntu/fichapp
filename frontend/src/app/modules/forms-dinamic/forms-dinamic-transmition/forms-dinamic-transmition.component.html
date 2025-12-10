@@ -1,0 +1,13 @@
+<div class="card-container">
+  <div *ngFor="let contato of contatos" class="card">
+    <div class="card-body">
+      <p><strong>Nome:</strong> {{ contato.nome }}</p>
+      <p><strong>Email:</strong> {{ contato.email }}</p>
+    </div>
+  </div>
+  <button mat-button color="primary" (click)="enviarEmails()">Enviar E-mails</button>
+  <button mat-button color="accent" (click)="abrirEditorEmail()">
+    Criar/Editar Template de Email
+  </button>
+
+</div>

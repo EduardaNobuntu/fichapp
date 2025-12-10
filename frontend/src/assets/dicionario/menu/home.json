@@ -1,0 +1,30 @@
+{
+    "config":{ 
+        "modified": "2025-10-17T14:22:41.113956Z", 
+        "name": "home", 
+        "type": "sandwich",
+        "defaultMenu": true
+    }, 
+    "itens": [ 
+         { 
+            "name": "Criação de Formularios", 
+            "routeUrl": "/formularios", 
+            "icon": "feather:box"
+        },
+        { 
+            "name": "Relatórios", 
+            "routeUrl": "/registrosDoFormulario", 
+            "icon": "feather:box"
+        },
+        { 
+            "name": "Responder Formularios", 
+            "routeUrl": "/formsdinamic", 
+            "icon": "feather:box"
+        },
+        { 
+            "name": "Envio de Emails", 
+            "routeUrl": "/contatos", 
+            "icon": "feather:box"
+        }
+    ] 
+}

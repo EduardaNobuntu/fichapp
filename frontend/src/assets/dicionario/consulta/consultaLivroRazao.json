@@ -1,0 +1,33 @@
+{
+    "config":{ 
+        "modified": "2025-09-22T21:23:59.880574Z", 
+        "name": "ConsultaLivroRazao", 
+        "descricao": "Livro Razão", 
+        "apiUrl": "consulta-livro-razao", 
+        "frontPath": "consulta-livro-razao" 
+    }, 
+    "parameters": [ 
+        { 
+            "name":"dataInicial", 
+            "type": "date", 
+            "mask": "Data"
+        },
+        { 
+            "name":"dataFinal", 
+            "type": "date", 
+            "mask": "Data"
+        }
+    ],
+    "return": [ 
+        { 
+            "name":"tabela", 
+            "type": "string", 
+            "mask": "Texto"
+        },
+        { 
+            "name":"total", 
+            "type": "number", 
+            "mask": "Inteiro"
+        }
+    ]
+}

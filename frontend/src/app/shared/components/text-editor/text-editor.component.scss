@@ -1,0 +1,101 @@
+.card-container {
+  width: 100%;
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &:hover {
+    box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+  }
+}
+
+:host {
+    grid-column: span 3;
+}
+
+
+/* Cabeçalho */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-icon {
+  font-size: 22px;
+  color: #555;
+}
+
+.header-title {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Corpo */
+.card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Conteúdo preenchido */
+.card-content {
+  font-size: 15px;
+  color: #333;
+  line-height: 1.4;
+}
+
+/* Placeholder */
+.card-placeholder {
+  font-size: 14px;
+  color: #999;
+  font-style: italic;
+}
+
+/* Responsividade igual aos seus cards */
+@media (max-width: 768px) {
+  .card-container {
+    padding: 12px;
+  }
+}
+
+.card-body {
+  max-width: 100%;
+  overflow: hidden; 
+}
+
+.card-content {
+  max-width: 100%;
+  overflow-wrap: break-word; 
+  word-wrap: break-word;
+  word-break: break-word;
+
+  /* Forçar elementos HTML internos a não ultrapassarem */
+  * {
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Caso existam tabelas */
+  table {
+    width: 100% !important;
+    display: block;
+    overflow-x: auto;
+  }
+
+  img {
+    max-width: 100% !important;
+    height: auto;
+  }
+
+  pre, code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+}

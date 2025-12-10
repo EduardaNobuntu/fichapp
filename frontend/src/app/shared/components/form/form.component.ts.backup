@@ -1,0 +1,768 @@
+import { HttpClient } from '@angular/common/http';
+import { OnInit, AfterContentChecked, Injector, Directive, OnDestroy } from '@angular/core';
+import { FormBuilder, FormGroup } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { TranslocoService } from '@ngneat/transloco';
+import { RegistroDoFormularioService } from 'app/modules/registro-do-formulario/shared/registro-do-formulario.service';
+import { BaseResourceModel } from 'app/shared/models/base-resource.model';
+import { LocalStorageFormService } from 'app/shared/services/local-storage-form.service';
+import { BaseResourceService } from 'app/shared/services/shared.service';
+import { environment } from 'environments/environment';
+import { has } from 'lodash';
+import { Subject } from 'rxjs';
+import { switchMap, takeUntil } from "rxjs/operators";
+
+@Directive()
+export abstract class BaseResourceFormComponent<T extends BaseResourceModel> implements OnInit, AfterContentChecked, OnDestroy {
+
+  currentAction: string;
+  resourceForm: FormGroup;
+  pageTitle: string;
+  serverErrorMessages: string[] = null;
+  submittingForm: boolean = false;
+  localStorageIsEnabled: boolean = false;
+  formSaved: boolean = false;
+  ngUnsubscribe = new Subject();
+
+  protected route: ActivatedRoute;
+  protected router: Router;
+  protected formBuilder: FormBuilder;
+  protected http: HttpClient;
+  protected localStorageFormService: LocalStorageFormService;
+  private translocoService: TranslocoService;
+  protected registroDoFormularioService: RegistroDoFormularioService;
+  
+  // Cache para dados completos de contatos locais
+  private contatosLocaisCache = new Map<string, any>();
+  
+  // Proteção contra duplicação
+  private isProcessing = false;
+  private hashUltimoFormulario = '';
+  
+  inputValue: any;
+  fileName: string;
+
+  constructor(
+    protected injector: Injector,
+    public resource: T,
+    protected resourceService: BaseResourceService<T>,
+    protected jsonDataToResourceFn: (jsonData) => T,
+  ) {
+    this.route = this.injector.get(ActivatedRoute);
+    this.router = this.injector.get(Router);
+    this.formBuilder = this.injector.get(FormBuilder);
+    this.http = this.injector.get(HttpClient);
+    this.localStorageFormService = this.injector.get(LocalStorageFormService);
+    this.translocoService = this.injector.get(TranslocoService);
+  }
+
+  ngOnInit() {
+    this.setCurrentAction();
+    this.verifyFormValueChanges();
+    window.addEventListener('online', this.handleOnlineStatus);
+    window.addEventListener('offline', this.handleOfflineStatus);
+  }
+
+  ngAfterContentChecked() {
+    this.setPageTitle();
+  }
+
+  ngOnDestroy() {
+    this.ngUnsubscribe.next(null);
+    this.ngUnsubscribe.complete();
+    window.removeEventListener('online', this.handleOnlineStatus);
+    window.removeEventListener('offline', this.handleOfflineStatus);
+  }
+
+  handleOnlineStatus = () => {
+    console.log('App voltou online');
+  }
+
+  handleOfflineStatus = () => {
+    console.log('App ficou offline');
+  }
+
+  submitFormDinamic() {
+    if (this.resourceForm.invalid) {
+      this.resourceForm.markAllAsTouched();
+      alert("Formulário inválido. Por favor, corrija os campos que estão destacados");
+      return;
+    }
+    this.submittingForm = true;
+    const formValue = this.resourceForm.value;
+
+    // Monta o payload correto para o backend
+    let payload: any = { ...formValue };
+    if (formValue && Array.isArray(formValue.sessaoDoFormulario)) {
+      // Cria sessoesDoFormulario SEM subitens e SEM duplicidade
+      const sessoesMap = new Map();
+      for (const sessao of formValue.sessaoDoFormulario) {
+        // Sempre ignora subitens ao montar a sessão
+        const { id, codigoSessao, tituloSessao } = sessao;
+        if (!sessoesMap.has(codigoSessao)) {
+          sessoesMap.set(codigoSessao, { id, codigoSessao, tituloSessao });
+        }
+      }
+      payload.sessoesDoFormulario = Array.from(sessoesMap.values());
+      // Cria item: todos subitens de todas as sessões, cada um com referência à sessão
+      payload.item = formValue.sessaoDoFormulario.flatMap(sessao => {
+        if (!Array.isArray(sessao.subitens)) return [];
+        return sessao.subitens.map(subitem => ({
+          ...subitem,
+          sessao: sessao.codigoSessao,
+          tituloSessao: sessao.tituloSessao,
+        }));
+      });
+      // Remove o campo antigo
+      delete payload.sessaoDoFormulario;
+    }
+
+    // Recupera o usuário atual do localStorage
+    const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    const usuarioId = currentUser?.id || null;
+    payload.usuarioID = usuarioId;
+    payload.dataDeRegistro = new Date().toISOString().split('T')[0];
+
+    // Salva localmente se offline
+    if (!navigator.onLine) {
+      let pendentes = JSON.parse(localStorage.getItem('registrosPendentes') || '[]');
+      pendentes.push(payload);
+      localStorage.setItem('registrosPendentes', JSON.stringify(pendentes));
+      alert('Sem conexão. Registro salvo localmente!');
+      return;
+    }
+
+    // Envia para o backend o payload completo
+    this.registroDoFormularioService.create(payload).subscribe({
+      next: () => {
+        console.log('Registro salvo:', payload);
+        // Remove do localStorage se existir
+        let pendentesAtualizados = JSON.parse(localStorage.getItem('registrosPendentes') || '[]');
+        pendentesAtualizados = pendentesAtualizados.filter(
+          (item) => JSON.stringify(item) !== JSON.stringify(payload)
+        );
+        localStorage.setItem('registrosPendentes', JSON.stringify(pendentesAtualizados));
+        // Redireciona se algum item tiver irParaProximaSessao = true
+        if (
+          Array.isArray(payload.item) &&
+          payload.item.some(item => item.irParaProximaSessao === true)
+        ) {
+          console.log('Redirecionando para a próxima sessão...');
+          const currentUrl = this.router.url;
+          const newUrl = currentUrl.replace(/(\d+)(?!.*\d)/, (match) => String(Number(match) + 1));
+          this.router.navigateByUrl(newUrl);
+          setTimeout(() => {
+            window.location.reload();
+          }, 500);
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao salvar registro:', err);
+        alert('Erro ao salvar registro!');
+      }
+    });
+  }
+
+  // MÉTODO PRINCIPAL DE SALVAMENTO - CORRIGIDO
+  submitForm() {
+    console.log('[FORM SUBMIT] 🚀 Iniciando salvamento do formulário...');
+    
+    // Proteção contra duplicação
+    const hashAtual = this.gerarHashFormulario();
+    if (this.hashUltimoFormulario === hashAtual) {
+      console.log('[FORM SUBMIT] ⚠️ Formulário duplicado, ignorando...');
+      return;
+    }
+    this.hashUltimoFormulario = hashAtual;
+    
+    if (this.resourceForm.invalid) {
+      this.resourceForm.markAllAsTouched();
+      alert("Formulário inválido. Por favor, corrija os campos que estão destacados");
+      return;
+    }
+    
+    this.isProcessing = true;
+    this.submittingForm = true;
+    
+    const formValue = this.resourceForm?.value;
+    let payload: any = { ...formValue };
+    
+    // CORREÇÃO PRINCIPAL: Captura e aplicação correta dos contatos
+    if (payload.transmissao && Array.isArray(payload.transmissao)) {
+      console.log('[FORM SUBMIT] 📋 Processando transmissões...');
+      const contatosCapturados = this.capturarContatosDoSubform();
+      
+      if (contatosCapturados.length > 0) {
+        console.log(`[FORM SUBMIT] ✅ ${contatosCapturados.length} contatos capturados`);
+        payload.transmissao.forEach((transmissao, index) => {
+          transmissao.contato = [...contatosCapturados];
+          console.log(`[FORM SUBMIT] Transmissão ${index} atualizada com ${transmissao.contato.length} contatos`);
+        });
+      } else {
+        console.warn('[FORM SUBMIT] ⚠️ Nenhum contato capturado dos subforms');
+      }
+    }
+
+    // Continua com o processamento normal
+    this.processarFormularioCompleto(payload);
+  }
+
+  // MÉTODO CORRIGIDO PARA CAPTURAR CONTATOS - VERSÃO AGRESSIVA
+  private capturarContatosDoSubform(): any[] {
+    console.log('[CONTATOS] 🎯 CAPTURA AGRESSIVA - Buscando contatos reais dos subforms...');
+    
+    const contatos: any[] = [];
+    
+    try {
+      // ESTRATÉGIA 1: CAPTURA DIRETA DOS INPUTS VISÍVEIS (MAIS CONFIÁVEL)
+      console.log('[CONTATOS] 🔍 ESTRATÉGIA 1: Captura direta dos inputs...');
+      this.capturarContatosViaDom(contatos);
+      
+      if (contatos.length > 0) {
+        console.log(`[CONTATOS] ✅ ESTRATÉGIA 1 funcionou! ${contatos.length} contatos encontrados via DOM`);
+        return this.removerDuplicados(contatos);
+      }
+      
+      // ESTRATÉGIA 2: ANGULAR COMPONENTS (se DOM falhar)
+      console.log('[CONTATOS] 🔍 ESTRATÉGIA 2: Tentando via componentes Angular...');
+      const subformElements = document.querySelectorAll('app-subform');
+      console.log(`[CONTATOS] Encontrados ${subformElements.length} subforms`);
+      
+      for (let i = 0; i < subformElements.length; i++) {
+        const subformEl = subformElements[i] as any;
+        
+        if (subformEl && subformEl.__ngContext__) {
+          const context = subformEl.__ngContext__;
+          
+          for (let j = 0; j < context.length; j++) {
+            const component = context[j];
+            
+            if (component && typeof component === 'object') {
+              console.log(`[CONTATOS] 🔍 Analisando componente ${j} do subform ${i}...`);
+              
+              // Busca em TODAS as propriedades do componente que possam ter contatos
+              const propriedades = ['itemsDisplayed', 'inputValue', 'items', 'data', 'formData', 'model', 'value'];
+              
+              for (const prop of propriedades) {
+                if (component[prop]) {
+                  console.log(`[CONTATOS] 📋 Encontrou propriedade '${prop}' no componente:`, component[prop]);
+                  
+                  let dados = component[prop];
+                  
+                  // Se é um objeto com uma propriedade 'value', pega o value
+                  if (dados.value && Array.isArray(dados.value)) {
+                    dados = dados.value;
+                  }
+                  
+                  // Se é um array, processa cada item
+                  if (Array.isArray(dados)) {
+                    dados.forEach((item: any, itemIndex: number) => {
+                      console.log(`[CONTATOS] 🔍 Item ${itemIndex} da propriedade '${prop}':`, item);
+                      
+                      // Verifica se o item é um contato direto
+                      if (this.temCamposDeContato(item)) {
+                        const contato = this.criarContatoLimpo(item);
+                        contatos.push(contato);
+                        console.log(`[CONTATOS] ✅ Contato adicionado de '${prop}':`, contato);
+                      }
+                      
+                      // Verifica se tem sub-array de contatos
+                      if (item.contato && Array.isArray(item.contato)) {
+                        item.contato.forEach((subContato: any, subIndex: number) => {
+                          console.log(`[CONTATOS] 🔍 Sub-contato ${subIndex}:`, subContato);
+                          if (this.temCamposDeContato(subContato)) {
+                            const contato = this.criarContatoLimpo(subContato);
+                            contatos.push(contato);
+                            console.log(`[CONTATOS] ✅ Sub-contato adicionado:`, contato);
+                          }
+                        });
+                      }
+                    });
+                  }
+                  // Se é um objeto único que pode ser um contato
+                  else if (typeof dados === 'object' && this.temCamposDeContato(dados)) {
+                    const contato = this.criarContatoLimpo(dados);
+                    contatos.push(contato);
+                    console.log(`[CONTATOS] ✅ Contato único adicionado de '${prop}':`, contato);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      
+      // ESTRATÉGIA 3: BUSCA GLOBAL EM TODOS OS INPUTS DA PÁGINA
+      if (contatos.length === 0) {
+        console.log('[CONTATOS] 🔍 ESTRATÉGIA 3: Busca global em toda a página...');
+        this.capturarTodosInputsDaPagina(contatos);
+      }
+      
+    } catch (error) {
+      console.error('[CONTATOS] ❌ Erro na captura:', error);
+    }
+    
+    console.log(`[CONTATOS] 🎯 TOTAL FINAL: ${contatos.length} contatos capturados`);
+    console.log('[CONTATOS] 📋 Contatos finais:', contatos);
+    
+    return this.removerDuplicados(contatos);
+  }
+
+  // Verifica se um objeto tem campos que indicam ser um contato
+  private temCamposDeContato(item: any): boolean {
+    if (!item || typeof item !== 'object') return false;
+    
+    const propriedadesContato = ['nome', 'email', 'telefone', 'phone', 'name', 'mail'];
+    const temAlgumCampo = propriedadesContato.some(campo => 
+      item.hasOwnProperty(campo) && item[campo] && typeof item[campo] === 'string' && item[campo].trim().length > 0
+    );
+    
+    console.log(`[CONTATOS] 🔍 Verificando se tem campos de contato:`, { item, temAlgumCampo });
+    return temAlgumCampo;
+  }
+
+  // Captura todos os inputs da página (estratégia mais agressiva)
+  private capturarTodosInputsDaPagina(contatos: any[]): void {
+    console.log('[CONTATOS] 🌐 VARREDURA COMPLETA: Analisando TODOS os inputs da página...');
+    
+    const todosInputs = Array.from(document.querySelectorAll('input, textarea'))
+      .filter(input => (input as HTMLInputElement).value?.trim().length > 0) as HTMLInputElement[];
+    
+    console.log(`[CONTATOS] 📊 Encontrados ${todosInputs.length} inputs com valores na página`);
+    
+    // Agrupa inputs por proximidade (mesmo container pai)
+    const containerMap = new Map();
+    
+    todosInputs.forEach((input, index) => {
+      const valor = input.value.trim();
+      console.log(`[CONTATOS] 📝 Input ${index}: "${valor}" (placeholder: "${input.placeholder}", name: "${input.name || input.getAttribute('formControlName')}")`);
+      
+      // Encontra o container pai mais próximo
+      const container = input.closest('div, form, section, .card, .mat-card, app-subform') || document.body;
+      
+      if (!containerMap.has(container)) {
+        containerMap.set(container, []);
+      }
+      containerMap.get(container).push(input);
+    });
+    
+    console.log(`[CONTATOS] 📦 Encontrados ${containerMap.size} containers com inputs`);
+    
+    // Analisa cada container para formar contatos
+    let containerIndex = 0;
+    containerMap.forEach((inputs, container) => {
+      if (inputs.length >= 1) { // Pelo menos 1 input para tentar formar contato
+        console.log(`[CONTATOS] 🔍 Analisando container ${containerIndex} com ${inputs.length} inputs...`);
+        
+        const dadosContato: any = { id: `global-${containerIndex}-${Date.now()}` };
+        
+        inputs.forEach((input: HTMLInputElement) => {
+          const valor = input.value.trim();
+          const placeholder = (input.placeholder || '').toLowerCase();
+          const name = (input.name || input.getAttribute('formControlName') || '').toLowerCase();
+          
+          console.log(`[CONTATOS] 🔍 Analisando input: valor="${valor}", placeholder="${placeholder}", name="${name}"`);
+          
+          // Detecção inteligente do tipo de campo
+          if (valor.includes('@') || input.type === 'email' || placeholder.includes('email') || name.includes('email')) {
+            dadosContato.email = valor;
+            console.log(`[CONTATOS] ✅ Email detectado: ${valor}`);
+          } else if (/^\d[\d\s\-\(\)]+$/.test(valor) || input.type === 'tel' || placeholder.includes('telefone') || placeholder.includes('phone') || name.includes('telefone') || name.includes('phone')) {
+            dadosContato.telefone = valor;
+            console.log(`[CONTATOS] ✅ Telefone detectado: ${valor}`);
+          } else if (placeholder.includes('nome') || name.includes('nome') || placeholder.includes('name') || name.includes('name') || (!dadosContato.nome && valor.length > 2 && !valor.includes('@'))) {
+            dadosContato.nome = valor;
+            console.log(`[CONTATOS] ✅ Nome detectado: ${valor}`);
+          }
+        });
+        
+        if (this.isContatoValido(dadosContato)) {
+          contatos.push(dadosContato);
+          console.log(`[CONTATOS] ✅ CONTATO GLOBAL adicionado:`, dadosContato);
+        } else {
+          console.log(`[CONTATOS] ❌ Dados do container ${containerIndex} não formam um contato válido:`, dadosContato);
+        }
+      }
+      containerIndex++;
+    });
+  }
+
+  // Captura via DOM - VERSÃO AGRESSIVA e INTELIGENTE
+  private capturarContatosViaDom(contatos: any[]): void {
+    console.log('[CONTATOS DOM] 🎯 Iniciando captura via DOM...');
+    
+    // PRIMEIRA TENTATIVA: Subforms específicos
+    const subforms = document.querySelectorAll('app-subform');
+    console.log(`[CONTATOS DOM] 📊 Encontrados ${subforms.length} subforms`);
+    
+    subforms.forEach((subform, index) => {
+      console.log(`[CONTATOS DOM] 🔍 Analisando subform ${index}...`);
+      
+      // Busca TODOS os tipos de input com valores
+      const inputs = Array.from(subform.querySelectorAll('input, textarea, select'))
+        .filter(input => {
+          const valor = (input as HTMLInputElement).value?.trim();
+          const temValor = valor && valor.length > 0;
+          const naoEhDataOuCheckbox = !['checkbox', 'radio', 'hidden', 'submit', 'button'].includes((input as HTMLInputElement).type);
+          const naoEhDataFormatada = !valor || (!valor.includes('/') && !valor.includes('-') && valor !== 'on' && valor !== 'off');
+          
+          const valido = temValor && naoEhDataOuCheckbox && naoEhDataFormatada;
+          
+          if (valido) {
+            console.log(`[CONTATOS DOM] ✅ Input válido encontrado: "${valor}" (type: ${(input as HTMLInputElement).type}, placeholder: "${(input as HTMLInputElement).placeholder}")`);
+          }
+          
+          return valido;
+        }) as HTMLInputElement[];
+      
+      console.log(`[CONTATOS DOM] 📋 Subform ${index}: ${inputs.length} inputs válidos encontrados`);
+      
+      if (inputs.length >= 1) { // Pelo menos 1 input com valor
+        const dadosContato: any = { id: `dom-subform-${index}-${Date.now()}` };
+        
+        // Análise inteligente de cada input
+        inputs.forEach((input, inputIndex) => {
+          const valor = input.value.trim();
+          const placeholder = (input.placeholder || '').toLowerCase();
+          const name = (input.name || input.getAttribute('formControlName') || '').toLowerCase();
+          const id = (input.id || '').toLowerCase();
+          
+          console.log(`[CONTATOS DOM] 🔍 Input ${inputIndex}: valor="${valor}", placeholder="${placeholder}", name="${name}", id="${id}"`);
+          
+          // DETECÇÃO INTELIGENTE E ROBUSTA
+          
+          // 1. EMAIL - várias formas de detectar
+          if (this.isEmail(valor, placeholder, name, id, input.type)) {
+            dadosContato.email = valor;
+            console.log(`[CONTATOS DOM] 📧 EMAIL detectado: "${valor}"`);
+          }
+          // 2. TELEFONE - várias formas de detectar
+          else if (this.isTelefone(valor, placeholder, name, id, input.type)) {
+            dadosContato.telefone = valor;
+            console.log(`[CONTATOS DOM] 📱 TELEFONE detectado: "${valor}"`);
+          }
+          // 3. NOME - por último, para não conflitar
+          else if (this.isNome(valor, placeholder, name, id) && !dadosContato.nome) {
+            dadosContato.nome = valor;
+            console.log(`[CONTATOS DOM] 👤 NOME detectado: "${valor}"`);
+          }
+          // 4. CAMPO GENÉRICO - se ainda não tem nome e parece ser texto
+          else if (!dadosContato.nome && valor.length > 2 && !valor.includes('@') && !/^\d+$/.test(valor)) {
+            dadosContato.nome = valor;
+            console.log(`[CONTATOS DOM] 👤 NOME genérico detectado: "${valor}"`);
+          }
+        });
+        
+        console.log(`[CONTATOS DOM] 📋 Dados coletados do subform ${index}:`, dadosContato);
+        
+        if (this.isContatoValido(dadosContato)) {
+          contatos.push(dadosContato);
+          console.log(`[CONTATOS DOM] ✅ CONTATO VÁLIDO adicionado do subform ${index}:`, dadosContato);
+        } else {
+          console.log(`[CONTATOS DOM] ❌ Dados do subform ${index} NÃO formam contato válido:`, dadosContato);
+        }
+      } else {
+        console.log(`[CONTATOS DOM] ⚠️ Subform ${index} não tem inputs válidos suficientes`);
+      }
+    });
+    
+    console.log(`[CONTATOS DOM] 🎯 Total de contatos capturados via DOM: ${contatos.length}`);
+  }
+
+  // Detecta se é um campo de email
+  private isEmail(valor: string, placeholder: string, name: string, id: string, type: string): boolean {
+    return valor.includes('@') || 
+           type === 'email' || 
+           placeholder.includes('email') || 
+           placeholder.includes('e-mail') ||
+           name.includes('email') || 
+           name.includes('mail') ||
+           id.includes('email') ||
+           id.includes('mail');
+  }
+
+  // Detecta se é um campo de telefone
+  private isTelefone(valor: string, placeholder: string, name: string, id: string, type: string): boolean {
+    const apenasNumeros = /^[\d\s\-\(\)\+]+$/.test(valor);
+    const temIndicadores = placeholder.includes('telefone') || 
+                          placeholder.includes('phone') || 
+                          placeholder.includes('cel') ||
+                          name.includes('telefone') || 
+                          name.includes('phone') || 
+                          name.includes('tel') ||
+                          id.includes('telefone') ||
+                          id.includes('phone') ||
+                          id.includes('tel');
+    
+    return type === 'tel' || temIndicadores || (apenasNumeros && valor.length >= 8);
+  }
+
+  // Detecta se é um campo de nome
+  private isNome(valor: string, placeholder: string, name: string, id: string): boolean {
+    const temIndicadores = placeholder.includes('nome') || 
+                          placeholder.includes('name') ||
+                          name.includes('nome') || 
+                          name.includes('name') ||
+                          id.includes('nome') ||
+                          id.includes('name');
+    
+    const pareceNome = valor.length > 2 && 
+                      !valor.includes('@') && 
+                      !/^\d+$/.test(valor) && 
+                      !/^[\d\s\-\(\)\+]+$/.test(valor);
+    
+    return temIndicadores || pareceNome;
+  }
+
+  // Valida se é um contato válido
+  private isContatoValido(item: any): boolean {
+    if (!item || typeof item !== 'object') return false;
+    
+    const nome = item.nome?.toString().trim() || '';
+    const email = item.email?.toString().trim() || '';
+    const telefone = item.telefone?.toString().trim() || '';
+    
+    const temNomeValido = nome.length > 0 && !['on', 'off', 'true', 'false'].includes(nome.toLowerCase());
+    const temEmailValido = email.length > 0 && email.includes('@');
+    const temTelefoneValido = telefone.length > 0;
+    
+    return temNomeValido && (temEmailValido || temTelefoneValido);
+  }
+
+  // Cria contato limpo e padronizado
+  private criarContatoLimpo(item: any): any {
+    return {
+      id: item.id || `contato-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      nome: (item.nome || '').toString().trim(),
+      email: (item.email || '').toString().trim(),
+      telefone: (item.telefone || '').toString().trim()
+    };
+  }
+
+  // Remove contatos duplicados
+  private removerDuplicados(contatos: any[]): any[] {
+    const unicos: any[] = [];
+    const chavesVistas = new Set<string>();
+    
+    contatos.forEach(contato => {
+      const chave = `${contato.nome}-${contato.email}-${contato.telefone}`.toLowerCase();
+      if (!chavesVistas.has(chave) && chave !== '--') {
+        chavesVistas.add(chave);
+        unicos.push(contato);
+      }
+    });
+    
+    console.log(`[CONTATOS] Únicos: ${unicos.length} de ${contatos.length}`);
+    return unicos;
+  }
+
+  // Método para processar o formulário completo
+  private processarFormularioCompleto(payload: any): void {
+    console.log('[FORM SUBMIT] 📝 Processando formulário completo...');
+    
+    // Processa sessões se existirem
+    const sessaoField = payload.sessaoDoFormulario || payload.sessoes;
+    if (sessaoField && Array.isArray(sessaoField)) {
+      this.processarSessoes(payload, sessaoField);
+    }
+
+    // Continua com o salvamento
+    if (this.currentAction === "new") {
+      this.createResource();
+    } else {
+      this.updateFormWithChild(payload);
+    }
+  }
+
+  // Processa sessões do formulário
+  private processarSessoes(payload: any, sessaoField: any[]): void {
+    const sessoesMap = new Map();
+    let formularioId = this.resourceForm.get('id')?.value;
+    
+    if (!formularioId) {
+      const formField = this.resourceForm.get('formulario');
+      if (formField) {
+        const val = formField.value;
+        formularioId = typeof val === 'object' && val !== null ? val.id : val;
+      }
+    }
+    
+    for (const sessao of sessaoField) {
+      const { id, codigoSessao, tituloSessao } = sessao;
+      if (!sessoesMap.has(codigoSessao)) {
+        const sessaoToAdd = { 
+          id: id || null, 
+          codigoSessao: parseInt(codigoSessao) || null, 
+          tituloSessao: tituloSessao || null, 
+          Formulario: parseInt(formularioId) || null
+        };
+        sessoesMap.set(codigoSessao, sessaoToAdd);
+      }
+    }
+    
+    payload.sessoesDoFormulario = Array.from(sessoesMap.values());
+    payload.item = [];
+    
+    for (const sessao of sessaoField) {
+      if (Array.isArray(sessao.subitens)) {
+        for (const subitem of sessao.subitens) {
+          let tipoPerguntaValue = subitem.tipoPergunta;
+          if (tipoPerguntaValue && typeof tipoPerguntaValue === 'object') {
+            tipoPerguntaValue = tipoPerguntaValue.id || tipoPerguntaValue.pt || tipoPerguntaValue.en || JSON.stringify(tipoPerguntaValue);
+          }
+          
+          const itemToAdd = {
+            ...subitem,
+            tipoPergunta: tipoPerguntaValue,
+            sessao: sessao.codigoSessao,
+            formularioId
+          };
+          payload.item.push(itemToAdd);
+        }
+      }
+    }
+    
+    delete payload.sessaoDoFormulario;
+    delete payload.sessoes;
+  }
+
+  // Gera hash para prevenir duplicação
+  private gerarHashFormulario(): string {
+    const dadosFormulario = JSON.stringify({
+      formValue: this.resourceForm?.value || {},
+      timestamp: Math.floor(Date.now() / 10000)
+    });
+    
+    return btoa(dadosFormulario).substring(0, 16);
+  }
+
+  // Registro público de contato local
+  public registrarContatoLocal(contatoId: string, dadosContato: any): void {
+    console.log(`[CONTATOS] Registrando contato ${contatoId}:`, dadosContato);
+    this.contatosLocaisCache.set(contatoId, dadosContato);
+  }
+
+  // Outros métodos essenciais mantidos simples
+  updateFormWithChild(payload?: any) {
+    // Implementação simplificada
+    const data = payload || this.resourceForm.value;
+    this.resourceService.update(data, data.id).subscribe({
+      next: (resource) => this.actionsForSuccess(resource),
+      error: (error) => this.actionsForError(error)
+    });
+  }
+
+  protected setCurrentAction() {
+    this.currentAction = this.route.snapshot.url[0]?.path === "new" ? "new" : "edit";
+  }
+
+  private loadResorceWithLocalStorage() {
+    if (this.localStorageIsEnabled && this.currentAction === "new") {
+      // Implementação simplificada - remover se não usar localStorage
+      console.log('Loading from localStorage...');
+    }
+  }
+
+  protected loadResource(): any {
+    if (this.currentAction === "edit") {
+      this.route.paramMap.pipe(
+        switchMap(params => this.resourceService.getById(params.get("id"))),
+        takeUntil(this.ngUnsubscribe)
+      ).subscribe({
+        next: (resource) => {
+          this.resource = resource;
+          this.resourceForm.patchValue(resource);
+        },
+        error: (error) => alert("Erro no servidor, tente mais tarde.")
+      });
+    }
+  }
+
+  protected setPageTitle() {
+    if (this.currentAction === "new") {
+      this.pageTitle = this.creationPageTitle();
+    } else {
+      this.pageTitle = this.editionPageTitle();
+    }
+  }
+
+  protected creationPageTitle(): string {
+    return "Novo";
+  }
+
+  protected editionPageTitle(): string {
+    return "Edição";
+  }
+
+  protected createResource() {
+    const resource = this.jsonDataToResourceFn(this.resourceForm.value);
+    this.resourceService.create(resource).subscribe({
+      next: (resource) => this.actionsForSuccess(resource),
+      error: (error) => this.actionsForError(error)
+    });
+  }
+
+  protected updateResource() {
+    const resource = this.jsonDataToResourceFn(this.resourceForm.value);
+    this.resourceService.update(resource.id.toString(), resource).subscribe({
+      next: (resource) => this.actionsForSuccess(resource),
+      error: (error) => this.actionsForError(error)
+    });
+  }
+
+  objectTratament(resourceForm: any) {
+    // Implementação simplificada
+    console.log('Object treatment aplicado');
+  }
+
+  protected deleteResource() {
+    const mustDelete = confirm("Deseja realmente excluir este item?");
+    if (mustDelete) {
+      this.resourceService.delete(this.resource.id).subscribe({
+        next: () => this.router.navigateByUrl(this.route.snapshot.parent.url.join("/")),
+        error: (error) => alert("Erro no servidor, tente mais tarde.")
+      });
+    }
+  }
+
+  protected actionsForSuccess(resource: T) {
+    this.formSaved = true;
+    this.submittingForm = false;
+    this.isProcessing = false;
+    
+    if (this.localStorageIsEnabled) {
+      // Implementação simplificada - remover se não usar localStorage
+      console.log('Clearing localStorage...');
+    }
+    
+    this.router.navigateByUrl(this.route.snapshot.parent.url.join("/"));
+  }
+
+  protected actionsForError(error: any) {
+    this.submittingForm = false;
+    this.isProcessing = false;
+    
+    if (error.status === 422) {
+      this.serverErrorMessages = JSON.parse(error._body).errors;
+    } else {
+      this.serverErrorMessages = ["Falha na comunicação com o servidor. Tente novamente."];
+    }
+  }
+
+  private verifyFormValueChanges() {
+    this.resourceForm.valueChanges.pipe(takeUntil(this.ngUnsubscribe)).subscribe({
+      next: (data) => this.formSaved = false,
+    });
+  }
+
+  returnFormFunction() {
+    this.alertToReturn();
+  }
+
+  alertToReturn() {
+    if (this.formSaved == true) return;
+    alert(this.translocoService.translate("componentsBase.Alerts.rememberToSave"));
+  }
+
+  protected abstract buildResourceForm(): void;
+}

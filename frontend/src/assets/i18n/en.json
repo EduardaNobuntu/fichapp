@@ -1,0 +1,78 @@
+{
+ "home-page-component": {
+    "do-login": "Fazer login", 
+    "test-now": "Teste agora", 
+    "product-name": "FichApp", 
+    "short-product-description": "Create forms, forms, checklists or surveys and see the results in tables and graphs with ease. ", 
+    "long-product-description": "Collect data via desktop or mobile devices even offline. Customize forms, control access by group of operators, with exclusive ownership and possession of your data in the database of your choice. ", 
+    "workspace": "WorkSpace" 
+  },
+
+"Formulario": {
+        "Formulario": "Forms",
+        "nome": "Name",
+        "ativo": "Active",
+        "descricao": "Description",
+        "dataHoraInicio": "DateTimeStart",
+        "dataHoraFinal": "DateTimeEnd",
+        "numRespostaRelatorio": "AnswerNumberResults",
+        "alternarEmSessoes": "SwitchSessions",
+        "icone": "Icons ",
+        "sessoes": "Session",
+        "item": "Item",
+        "transmissao": "Transmission"
+    },
+"Item": {
+        "Item": "Item",
+        "codigo": "Code",
+        "descricao": "Description",
+        "tipoPergunta": "QuestionType",
+        "obrigatoria": "Mandatory",
+        "outro": "Another",
+        "alternativa": "Alternative",
+        "sessao": "Session",
+        "formulario": "formulario"
+    },
+"Alternativa": {
+        "Alternativa": "Alternativas",
+        "codigoAlternativa": "CodigoAlternativa",
+        "descricaoAlternativa": "DescricaoAlternativa"
+    },
+"Sessao": {
+        "Sessao": "FormsSession",
+        "codigoSessao": "SessionCode",
+        "tituloSessao": "SessionTitle"
+    },
+"RegistroDoFormulario": {
+        "RegistroDoFormulario": "recordsOfFormulario",
+        "formulario": "Form",
+        "usuario": "User",
+        "detalhesDoRegistro": "Answer",
+        "dataDeRegistro": "RegistroDateTime",
+        "registroByLink": "RegistroByLink",
+        "wasEdited": "WasEdit",
+        "editedBy": "EditedBy",
+        "editedAt": "EditedAt"
+    },
+"Transmissao": {
+        "Transmissao": "Transmission",
+        "nome": "Name",
+        "assunto": "Subject",
+        "mensagem": "Message",
+        "emailRemetente": "SenderEmail",
+        "emailSenha": "EmailPassword",
+        "contato": "Contact",
+        "formulario": "Forms"
+    },
+"Contato": {
+        "Contato": "Contact",
+        "nome": "Name",
+        "email": "Email",
+        "telefone": "Phone"
+    },
+"ConsultaLivroRazao": {
+        "ConsultaLivroRazao": "Consulta Livro Razao",
+        "tabela": "tabela",
+        "total": "total"
+    }
+}

@@ -1,0 +1,68 @@
+<div class="card-container">
+  <div *ngFor="let form of formularios" class="card">
+    <div class="card-body">
+      <div style="display: flex; align-items: flex-start; gap: 12px;">
+        <!-- Ícone do formulário -->
+        <div *ngIf="form.icone" class="form-icon" style="flex-shrink: 0;">
+          <!-- Loading spinner enquanto o ícone está sendo carregado -->
+          <ng-container *ngIf="getIconeUrl(form.icone); else loadingOrFallback">
+            <img [src]="getIconeUrl(form.icone)" 
+                 alt="Ícone do formulário" 
+                 style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;"
+                 (error)="$event.target.style.display='none'">
+          </ng-container>
+          <ng-template #loadingOrFallback>
+            <div style="width: 48px; height: 48px; background: #f3f4f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; position: relative;">
+              <!-- Spinner de loading -->
+              <span *ngIf="form.icone && isIconeNumericString(form.icone)" class="spinner" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border: 3px solid #cbd5e1; border-top: 3px solid #64748b; border-radius: 50%; animation: spin 1s linear infinite;"></span>
+              <!-- Fallback ícone -->
+              <span style="font-size: 12px; color: #6b7280;">📄</span>
+            </div>
+          </ng-template>
+        </div>
+        
+        <!-- Conteúdo do formulário -->
+        <div style="flex: 1;">
+          <p><strong>Nome:</strong> {{ form.nome }}</p>
+          <p *ngIf="form.descricao" class="form-description" style="color: #666; font-size: 14px; margin-top: 8px;">
+            {{ form.descricao }}
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer">
+      <ng-container *ngIf="isFormularioValido(form); else invalido">
+        <button mat-mini-fab [matMenuTriggerFor]="menu" aria-label="Opções">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu">
+          <button mat-menu-item (click)="transmitir(form.id)">
+            <mat-icon>sync</mat-icon>
+            <span>Transmissão</span>
+          </button>
+          <button mat-menu-item (click)="openForm(form.id)">
+            <mat-icon>arrow_forward</mat-icon>
+            <span>Ir para resposta</span>
+          </button>
+          <button mat-menu-item (click)="openSessions(form.id)">
+            <mat-icon>arrow_forward</mat-icon>
+            <span>Ir para sessoes</span>
+          </button>
+           <button mat-menu-item (click)="openRecords(form.id)">
+            <mat-icon>arrow_forward</mat-icon>
+            <span>Ir para registros</span>
+          </button>
+          <button mat-menu-item (click)="importRecords(form.id)">
+            <mat-icon>arrow_forward</mat-icon>
+            <span>Importar registros</span>
+          </button>
+          <!-- Input de arquivo oculto para importação de registros -->
+          <input id="importRecordsFileInput" type="file" accept=".xlsx,.xls" style="display:none" />
+        </mat-menu>
+      </ng-container>
+      <ng-template #invalido>
+        <span style="color: red; font-weight: bold;">Formulário indisponível</span>
+      </ng-template>
+    </div>
+  </div>
+</div>

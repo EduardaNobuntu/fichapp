@@ -1,0 +1,464 @@
+<div style="display: flex; flex-direction: column; width: 100%; height: 100%; align-items: center;">
+  
+  <!-- Container centralizado -->
+  <div style="width: 100%; max-width: 1400px; padding: 0 20px;">
+    
+    <!-- Header com busca, título e estatísticas -->
+    <div style="padding: 15px; background-color: white; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      <div style="display: flex; flex-direction: row; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center;">
+        <!-- Título -->
+        <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; justify-content: center;">
+          <mat-icon style="color: #3f51b5; font-size: 28px;">assignment</mat-icon>
+          <h1 style="margin: 0; font-size: 1.8rem; font-weight: 600; color: #333;">Registros do Formulário</h1>
+        </div>
+        
+        <!-- Controles de agrupamento -->
+        <div class="grouping-controls" style="display: flex; flex-direction: column; gap: 10px; min-width: 250px;">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <!-- Botão de agrupar por usuário removido -->
+            <button mat-raised-button 
+                    [color]="groupingMode === 'response' ? 'primary' : ''"
+                    (click)="setGroupingMode('response')"
+                    style="font-size: 0.8rem; padding: 6px 12px;">
+              <mat-icon style="font-size: 16px; margin-right: 4px;">text_fields</mat-icon>
+              Registros
+            </button>
+            <button mat-raised-button 
+                    [color]="groupingMode === 'none' ? 'primary' : ''"
+                    (click)="setGroupingMode('none')"
+                    style="font-size: 0.8rem; padding: 6px 12px;">
+              <mat-icon style="font-size: 16px; margin-right: 4px;">list</mat-icon>
+              Não Agrupar
+            </button>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" style="margin: auto; padding: 50px;">
+      <mat-spinner></mat-spinner>
+      <p style="text-align: center; margin-top: 20px; color: #666;">Carregando registros...</p>
+    </div>
+
+    <!-- Erro -->
+    <div *ngIf="hasError && !loading" style="margin: auto; padding: 50px; text-align: center;">
+      <mat-icon style="font-size: 48px; color: #f44336; margin-bottom: 20px;">error</mat-icon>
+      <h3 style="color: #333; margin-bottom: 10px;">Erro ao carregar registros</h3>
+      <p style="color: #666; margin-bottom: 20px;">{{ errorMessage }}</p>
+      <button mat-raised-button color="primary" (click)="retryLoad()">
+        <mat-icon>refresh</mat-icon>
+        Tentar novamente
+      </button>
+    </div>
+
+    <!-- Estado vazio -->
+    <div *ngIf="!loading && !hasError && records?.length === 0" style="margin: auto; padding: 50px; text-align: center;">
+      <mat-icon style="font-size: 48px; color: #999; margin-bottom: 20px;">inbox</mat-icon>
+      <h3 style="color: #333; margin-bottom: 10px;">Nenhum registro encontrado</h3>
+      <p style="color: #666;">Não há registros para este formulário no momento.</p>
+    </div>
+
+    <!-- Busca vazia -->
+    <div *ngIf="!loading && !hasError && records?.length > 0 && filteredGroupsList?.length === 0 && searchTerm" 
+         style="margin: auto; padding: 50px; text-align: center;">
+      <mat-icon style="font-size: 48px; color: #ff9800; margin-bottom: 20px;">search_off</mat-icon>
+      <h3 style="color: #333; margin-bottom: 10px;">Nenhum resultado encontrado</h3>
+      <p style="color: #666; margin-bottom: 20px;">Tente buscar por outro termo ou limpe o filtro.</p>
+      <button mat-raised-button (click)="searchTerm = ''; filterGroups()">
+        <mat-icon>clear</mat-icon>
+        Limpar filtro
+      </button>
+    </div>
+
+    <!-- Lista de registros -->
+    <div *ngIf="!loading && !hasError && filteredGroupsList?.length > 0" 
+         style="flex: 1; overflow-y: auto; width: 100%;">
+      
+      <mat-accordion style="width: 100%;">
+        <mat-expansion-panel *ngFor="let group of filteredGroupsList" 
+                             style="margin-bottom: 15px; width: 100%; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px;">
+          
+          <!-- Header do grupo -->
+          <mat-expansion-panel-header style="padding: 20px;">
+            <mat-panel-title>
+              <div style="display: flex; align-items: center; gap: 15px; width: 100%;">
+                <mat-icon [style.color]="getGroupIconColor()" style="font-size: 24px;">{{ getGroupIcon() }}</mat-icon>
+                <div>
+                  <div style="font-size: 1.2rem; font-weight: 600; color: #333;">{{ getGroupTitle(group) }}</div>
+                  <div style="font-size: 0.9rem; color: #666;">{{ getGroupSubtitle(group) }}</div>
+                </div>
+              </div>
+            </mat-panel-title>
+            <mat-panel-description>
+              <div style="display: flex; align-items: center; gap: 15px; justify-content: flex-end;">
+                <!-- Códigos das perguntas do grupo (apenas para usuários) -->
+                <div *ngIf="groupingMode === 'user' && getUsuarioCodigosPerguntas(group).length > 0" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <span *ngFor="let codigo of getUsuarioCodigosPerguntas(group).slice(0, 3)" 
+                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; font-family: 'Courier New', monospace;">
+                    {{ codigo }}
+                  </span>
+                  <span *ngIf="getUsuarioCodigosPerguntas(group).length > 3" 
+                        style="background: #f5f5f5; color: #666; padding: 4px 8px; border-radius: 8px; font-size: 0.75rem;">
+                    +{{ getUsuarioCodigosPerguntas(group).length - 3 }}
+                  </span>
+                </div>
+                
+                <!-- Estatísticas para agrupamento por resposta -->
+                <div *ngIf="groupingMode === 'response'" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <span style="background: #e8f5e8; color: #2e7d32; padding: 4px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 500;">
+                    {{ getUniqueUsersInGroup(group) }} usuário{{ getUniqueUsersInGroup(group) !== 1 ? 's' : '' }}
+                  </span>
+                  <span style="background: #e3f2fd; color: #1976d2; padding: 4px 8px; border-radius: 8px; font-size: 0.75rem; font-weight: 500;">
+                    {{ getResponseWordCount(group.response) }} palavra{{ getResponseWordCount(group.response) !== 1 ? 's' : '' }}
+                  </span>
+                </div>
+                
+                <div style="background-color: #f5f5f5; padding: 6px 12px; border-radius: 16px; font-size: 0.85rem; color: #666; font-weight: 500;">
+                  {{ group.records.length }} registro{{ group.records.length !== 1 ? 's' : '' }}
+                </div>
+                
+                <!-- Botão para editar em lote (apenas para agrupamento por resposta) -->
+                <button *ngIf="groupingMode === 'response' && group.records.length > 1" 
+                        class="batch-edit-button"
+                        mat-raised-button 
+                        color="accent"
+                        (click)="editGroupResponse(group)"
+                        style="font-size: 0.75rem; padding: 4px 8px; min-width: auto;"
+                        matTooltip="Editar todas as respostas deste grupo">
+                  <mat-icon style="font-size: 14px; margin-right: 2px;">edit</mat-icon>
+                  Editar Grupo
+                </button>
+              </div>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <!-- Lista de registros -->
+          <div style="padding: 0 20px 20px 20px;">
+            <div style="display: grid; gap: 20px;">
+              <div *ngFor="let record of group.records; let i = index" 
+                   style="background-color: #fff; border-radius: 12px; padding: 24px; border: 1px solid #e8e8e8; box-shadow: 0 4px 6px rgba(0,0,0,0.07);"
+                   [class.similar-response]="groupingMode === 'response'"
+                   [attr.data-group-size]="group.records.length">>
+                
+                <!-- Header do registro -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #f0f0f0;">
+                  <div style="display: flex; align-items: center; gap: 15px;">
+                    <div style="background-color: #3f51b5; color: white; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: bold;">
+                      {{ i + 1 }}
+                    </div>
+                    <div>
+                      <p style="margin: 0; font-size: 1.1rem; font-weight: 600; color: #333;">Registro #{{ record.id }}</p>
+                      <p style="margin: 3px 0 0 0; font-size: 0.9rem; color: #666;" *ngIf="record.createdAt">
+                        Criado em: {{ record.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                      </p>
+                      <p style="margin: 2px 0 0 0; font-size: 0.9rem; color: #666;" *ngIf="record.dataHora">
+                        Data/Hora: {{ record.dataHora | date:'dd/MM/yyyy HH:mm' }}
+                      </p>
+                      <!-- Informações de auditoria -->
+                      <div *ngIf="record.wasEdited" style="margin-top: 8px; padding: 6px 10px; background-color: #fff3e0; border-radius: 6px; border-left: 3px solid #ff9800;">
+                        <p style="margin: 0; font-size: 0.8rem; color: #e65100; font-weight: 500;">
+                          <mat-icon style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;">edit</mat-icon>
+                          Editado
+                        </p>
+                        <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #f57c00;" *ngIf="record.editedAt">
+                          Em: {{ record.editedAt | date:'dd/MM/yyyy HH:mm' }}
+                        </p>
+                        <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #f57c00;" *ngIf="record.editedBy">
+                          Por: {{ record.editedBy }}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Status badges -->
+                  <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+                    <span *ngIf="record.finalizado !== undefined"
+                          [style.background-color]="record.finalizado ? '#e3f2fd' : '#fff3e0'"
+                          [style.color]="record.finalizado ? '#1565c0' : '#ef6c00'"
+                          style="padding: 6px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">
+                      {{ record.finalizado ? 'Finalizado' : 'Pendente' }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Informações detalhadas do registro -->
+                <div style="margin-bottom: 20px;">
+                  <!-- Código da Pergunta (destacado) -->
+                  <div *ngIf="getCodigoPergunta(record)" style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 16px; border-radius: 10px;">
+                    <mat-icon style="font-size: 20px; width: 20px; height: 20px; color: white;">quiz</mat-icon>
+                    <span style="font-size: 1rem; font-weight: 600;">Código da Pergunta: {{ getCodigoPergunta(record) }}</span>
+                  </div>
+
+                  <!-- Detalhes do Registro -->
+                  <div *ngIf="record.detalhesDoRegistro" 
+                       style="background-color: #f8f9fa; border-radius: 8px; padding: 16px; border: 1px solid #e9ecef; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                      <span style="font-size: 1rem; font-weight: 600; color: #495057; display: flex; align-items: center; gap: 8px;">
+                        <mat-icon style="font-size: 18px; width: 18px; height: 18px; color: #6c757d;">info</mat-icon>
+                        Informações Adicionais
+                      </span>
+                      
+                      <!-- Botão de editar pequeno -->
+                      <button 
+                        mat-icon-button
+                        color="primary"
+                        (click)="editRecord(record)"
+                        matTooltip="Editar registro"
+                        style="width: 32px; height: 32px;">
+                        <mat-icon style="font-size: 16px;">edit</mat-icon>
+                      </button>
+                    </div>
+                    
+                    <!-- Conteúdo simples -->
+                    <div style="background-color: white; border-radius: 6px; padding: 12px;">
+                      <div style="font-size: 0.9rem; color: #495057; line-height: 1.5; white-space: pre-wrap;">{{ getSimpleDetailsText(record.detalhesDoRegistro) }}</div>
+                    </div>
+                  </div>
+                  
+                  <!-- Todas as respostas expandidas -->
+                  <div *ngIf="record.respostas && record.respostas.length > 0" 
+                       style="background-color: #f8f9fa; border-radius: 10px; padding: 16px; border: 1px solid #e9ecef; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                      <span style="font-size: 1rem; font-weight: 600; color: #333; display: flex; align-items: center; gap: 8px;">
+                        <mat-icon style="font-size: 18px; width: 18px; height: 18px; color: #3f51b5;">quiz</mat-icon>
+                        Respostas Completas
+                      </span>
+                      <span style="background-color: #e3f2fd; color: #1565c0; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 500;">
+                        {{ record.respostas.length }} resposta{{ record.respostas.length !== 1 ? 's' : '' }}
+                      </span>
+                    </div>
+                    
+                    <!-- Grid de respostas -->
+                    <div style="display: grid; gap: 12px;">
+                      <div *ngFor="let resposta of record.respostas; let j = index" 
+                           style="background-color: white; border-radius: 8px; padding: 12px; border: 1px solid #e3e3e3; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                        <div style="display: flex; align-items: flex-start; gap: 10px;">
+                          <div style="background-color: #3f51b5; color: white; width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; flex-shrink: 0;">
+                            {{ j + 1 }}
+                          </div>
+                          <div style="flex: 1;">
+                            <div style="font-size: 0.85rem; font-weight: 600; color: #555; margin-bottom: 4px;">
+                              {{ resposta.pergunta || 'Campo ' + (j + 1) }}
+                            </div>
+                            <div style="font-size: 0.9rem; color: #333; word-wrap: break-word;">
+                              {{ resposta.resposta || resposta.valor || 'N/A' }}
+                            </div>
+                            <!-- Informações adicionais da resposta se existirem -->
+                            <div *ngIf="resposta.tipo" style="font-size: 0.75rem; color: #888; margin-top: 4px;">
+                              Tipo: {{ resposta.tipo }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Informações adicionais se existirem -->
+                  <div *ngIf="record.observacoes" style="background-color: #fff3cd; border-radius: 8px; padding: 12px; border: 1px solid #ffeaa7; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                      <mat-icon style="font-size: 16px; width: 16px; height: 16px; color: #856404;">note</mat-icon>
+                      <span style="font-size: 0.9rem; font-weight: 600; color: #856404;">Observações</span>
+                    </div>
+                    <p style="margin: 0; font-size: 0.85rem; color: #856404;">{{ record.observacoes }}</p>
+                  </div>
+
+                  <!-- Metadados do registro -->
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px;">
+                    <div *ngIf="record.updatedAt" style="background-color: #e8f5e8; border-radius: 6px; padding: 8px;">
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #388e3c;">update</mat-icon>
+                        <span style="font-size: 0.75rem; font-weight: 600; color: #388e3c;">Última Atualização</span>
+                      </div>
+                      <div style="font-size: 0.8rem; color: #2e7d32; margin-top: 2px;">
+                        {{ record.updatedAt | date:'dd/MM/yyyy HH:mm' }}
+                      </div>
+                    </div>
+                    
+                    <div *ngIf="record.version" style="background-color: #f3e5f5; border-radius: 6px; padding: 8px;">
+                      <div style="display: flex; align-items: center; gap: 6px;">
+                        <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #7b1fa2;">layers</mat-icon>
+                        <span style="font-size: 0.75rem; font-weight: 600; color: #7b1fa2;">Versão</span>
+                      </div>
+                      <div style="font-size: 0.8rem; color: #6a1b9a; margin-top: 2px;">
+                        v{{ record.version }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de edição -->
+<div *ngIf="showEditModal" 
+     style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+  <div style="background: white; border-radius: 12px; width: 90%; max-width: 800px; max-height: 90%; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+    
+    <!-- Header do modal -->
+    <div style="padding: 20px; border-bottom: 2px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="margin: 0; color: #333; font-size: 1.5rem; font-weight: 600;">
+        <mat-icon style="vertical-align: middle; margin-right: 8px; color: #3f51b5;">edit</mat-icon>
+        Editar Registro #{{ selectedRecord?.id }}
+      </h2>
+      <button mat-icon-button (click)="closeEditModal()" style="color: #666;">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Conteúdo do modal -->
+    <div style="padding: 20px;">
+      
+      <!-- Informações básicas -->
+      <div style="margin-bottom: 20px; padding: 16px; background-color: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef;">
+        <h3 style="margin: 0 0 12px 0; color: #495057; font-size: 1.1rem;">Informações do Registro</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; color: #6c757d;">ID:</label>
+            <div style="font-size: 0.9rem; color: #495057;">{{ selectedRecord?.id }}</div>
+          </div>
+          <div *ngIf="selectedRecord?.createdAt">
+            <label style="font-size: 0.85rem; font-weight: 600; color: #6c757d;">Criado em:</label>
+            <div style="font-size: 0.9rem; color: #495057;">{{ selectedRecord?.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+          </div>
+          <div *ngIf="selectedRecord?.dataHora">
+            <label style="font-size: 0.85rem; font-weight: 600; color: #6c757d;">Data/Hora:</label>
+            <div style="font-size: 0.9rem; color: #495057;">{{ selectedRecord?.dataHora | date:'dd/MM/yyyy HH:mm' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detalhes do Registro -->
+      <div style="margin-bottom: 20px;">
+        <label style="font-size: 0.9rem; font-weight: 600; color: #495057; margin-bottom: 8px; display: block;">Detalhes do Registro</label>
+        <textarea 
+          [(ngModel)]="editedDetails"
+          rows="6"
+          style="width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 6px; font-size: 0.9rem; resize: vertical; outline: none; font-family: inherit;"
+          placeholder="Digite os detalhes do registro..."></textarea>
+      </div>
+    </div>
+
+    <!-- Footer do modal -->
+    <div style="padding: 20px; border-top: 2px solid #f0f0f0; display: flex; gap: 12px; justify-content: flex-end;">
+      <button mat-stroked-button (click)="closeEditModal()" style="min-width: 100px;">
+        <mat-icon style="margin-right: 8px;">cancel</mat-icon>
+        Cancelar
+      </button>
+      <button mat-raised-button color="primary" (click)="saveRecord()" style="min-width: 100px;">
+        <mat-icon style="margin-right: 8px;">save</mat-icon>
+        Salvar
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal de edição em lote -->
+<div *ngIf="showBatchEditModal" 
+     style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+  <div class="batch-edit-modal" style="background: white; border-radius: 12px; width: 90%; max-width: 900px; max-height: 90%; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+    
+    <!-- Header do modal -->
+    <div style="padding: 20px; border-bottom: 2px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="margin: 0; color: #333; font-size: 1.5rem; font-weight: 600;">
+        <mat-icon style="vertical-align: middle; margin-right: 8px; color: #ff9800;">edit_note</mat-icon>
+        Editar Grupo de Respostas Similares
+      </h2>
+      <button mat-icon-button (click)="closeBatchEditModal()" style="color: #666;">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Conteúdo do modal -->
+    <div style="padding: 20px;">
+      
+      <!-- Informações do grupo -->
+      <div style="margin-bottom: 20px; padding: 16px; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-radius: 8px; border-left: 4px solid #ff9800;">
+        <h3 style="margin: 0 0 12px 0; color: #e65100; font-size: 1.1rem;">
+          <mat-icon style="vertical-align: middle; margin-right: 8px;">group</mat-icon>
+          Informações do Grupo
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; color: #f57c00;">Total de Registros:</label>
+            <div style="font-size: 1rem; color: #e65100; font-weight: 600;">{{ selectedGroup?.records?.length || 0 }}</div>
+          </div>
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; color: #f57c00;">Usuários Únicos:</label>
+            <div style="font-size: 1rem; color: #e65100; font-weight: 600;">{{ getUniqueUsersInGroup(selectedGroup) }}</div>
+          </div>
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 600; color: #f57c00;">Palavras na Resposta:</label>
+            <div style="font-size: 1rem; color: #e65100; font-weight: 600;">{{ getResponseWordCount(selectedGroup?.response) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resposta atual -->
+      <div style="margin-bottom: 20px;">
+        <label style="font-size: 0.9rem; font-weight: 600; color: #495057; margin-bottom: 8px; display: block;">Resposta Atual</label>
+        <div style="padding: 12px; background-color: #f8f9fa; border-radius: 6px; border: 1px solid #dee2e6; font-style: italic; color: #6c757d;">
+          {{ selectedGroup?.response || 'Resposta vazia' }}
+        </div>
+      </div>
+
+      <!-- Nova resposta -->
+      <div style="margin-bottom: 20px;">
+        <label style="font-size: 0.9rem; font-weight: 600; color: #495057; margin-bottom: 8px; display: block;">Nova Resposta (aplicará a todos os {{ selectedGroup?.records?.length || 0 }} registros)</label>
+        <textarea 
+          [(ngModel)]="batchEditedResponse"
+          rows="4"
+          style="width: 100%; padding: 12px; border: 2px solid #ff9800; border-radius: 6px; font-size: 0.9rem; resize: vertical; outline: none; font-family: inherit;"
+          placeholder="Digite a nova resposta que será aplicada a todos os registros deste grupo..."></textarea>
+      </div>
+
+      <!-- Lista de registros que serão afetados -->
+      <div style="margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; margin-bottom: 12px;">
+          <mat-icon style="color: #1976d2; margin-right: 8px;">list</mat-icon>
+          <span style="font-size: 0.9rem; font-weight: 600; color: #495057;">Registros que serão alterados:</span>
+        </div>
+        <div style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px;">
+          <div *ngFor="let record of selectedGroup?.records; let i = index" 
+               style="padding: 8px 12px; border-bottom: 1px solid #f1f3f4; display: flex; justify-content: space-between; align-items: center;"
+               [style.background-color]="i % 2 === 0 ? '#ffffff' : '#f8f9fa'">
+            <div>
+              <span style="font-weight: 600; color: #495057;">Registro #{{ record.id }}</span>
+              <span style="margin-left: 12px; font-size: 0.85rem; color: #6c757d;">
+                {{ getUserNameFromRecord(record) }}
+              </span>
+            </div>
+            <div style="font-size: 0.8rem; color: #6c757d;">
+              {{ record.createdAt | date:'dd/MM/yyyy HH:mm' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer do modal -->
+    <div style="padding: 20px; border-top: 2px solid #f0f0f0; display: flex; gap: 12px; justify-content: flex-end;">
+      <button mat-stroked-button (click)="closeBatchEditModal()" style="min-width: 120px;">
+        <mat-icon style="margin-right: 8px;">cancel</mat-icon>
+        Cancelar
+      </button>
+      <button mat-raised-button 
+              color="warn" 
+              (click)="saveBatchEdit()" 
+              [disabled]="!batchEditedResponse || batchEditedResponse.trim() === ''"
+              style="min-width: 120px;">
+        <mat-icon style="margin-right: 8px;">save_alt</mat-icon>
+        Aplicar a Todos
+      </button>
+    </div>
+
+  </div>
+</div>

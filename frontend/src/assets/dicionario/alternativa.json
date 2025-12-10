@@ -1,0 +1,48 @@
+{
+    "config": {
+        "modified": "2025-09-22T21:24:07.286283Z",
+        "description": "Cadastro de alternativas",
+        "name": "Alternativa",
+        "apiUrl": "api/alternativas",
+        "route": "alternativas",
+        "title": {
+            "pt": "Alternativas",
+            "en": "Alternativas"
+        },
+        "searchableFields": [],
+        "withChildren": true,
+        "localStorage": true,
+        "filter": true,
+        "addNew": true,
+        "edit": true,
+        "columnsQuantity": 3,
+        "delete": true,
+        "isFormStepper": false,
+        "isLinearFormStepper": false
+    },
+    "attributes": [
+        {
+            "name": "codigoAlternativa",
+            "type": "number",
+            "mask": "Numero",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "descricaoAlternativa",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        }
+    ]
+}

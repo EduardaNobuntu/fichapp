@@ -1,0 +1,85 @@
+<div *ngIf="formStepperStructure.length > 0" class="content">
+    <form id="formBase" [formGroup]="resourceForm">
+        <mat-horizontal-stepper (selectionChange)="onStepChange($event)"
+            style="background-color: white; min-height: 700px;" class="mb-4 p-2 rounded-2xl shadow w-full inline-block"
+            #stepper [linear]="false">
+            <mat-step *ngFor="let pagina of formStepperStructure; let i = index" [label]="pagina.name">
+
+                <div *ngIf="isStepJaRespondido(i) && !stepEmEdicao[i]" class="step-completed-section">
+                    <!-- MOSTRA AS RESPOSTAS -->
+                    <div class="responses-grid">
+                        <div *ngFor="let field of pagina.fields" class="response-item">
+                            <ng-container *ngIf="getFieldAttribute(field) as attr">
+                                <div *ngIf="isCampoJaRespondido(attr.itemid)" class="response-card">
+                                    <div class="response-header">
+                                        <span class="check-icon">✓</span>
+                                        <h4 class="field-label">{{ attr.label || field }}</h4>
+                                    </div>
+                                    <div class="response-content">
+                                        <strong>Resposta:</strong>
+                                        <span class="response-value">
+                                            {{ formatResposta(getRespostaDoCampo(attr.itemid)) }}
+                                        </span>
+                                    </div>
+                                    <div class="card-actions">
+                                        <button mat-raised-button color="primary" (click)="editarStepNovamente(i)">
+                                            Editar novamente
+                                        </button>
+                                    </div>
+                                </div>
+                            </ng-container>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INPUTS -->
+                <!-- dentro do mat-step -->
+                <div
+  *ngIf="!isStepJaRespondido(i) || stepEmEdicao[i]"
+  style="display: flex; padding: 4px;"
+  #placeToRender
+  [attr.dataStep]="i">
+</div>
+
+
+
+
+
+                <ng-content></ng-content>
+            </mat-step>
+        </mat-horizontal-stepper>
+    </form>
+
+    <!-- BOTÕES FIXOS DE NAVEGAÇÃO -->
+    <div id="fixedButtons" class="flex justify-end items-center px-6 py-4 space-x-2">
+        <button mat-fab class="px-6 ml-3" (click)="return()" *ngIf="isFirstStep(stepper)" color="warn">
+            <mat-icon>arrow_back</mat-icon>
+        </button>
+        <button (click)="stepper.previous()" mat-fab class="px-6 ml-3" *ngIf="!isFirstStep(stepper)">
+            <mat-icon>arrow_back</mat-icon>
+        </button>
+        <button (click)="stepper.next()" mat-fab class="px-6 ml-3" *ngIf="!isLastStep(stepper)">
+            <mat-icon>arrow_forward</mat-icon>
+        </button>
+        <button (click)="submitFormFunction()" mat-fab class="px-6 ml-3" *ngIf="isLastStep(stepper)">
+            <mat-icon>save</mat-icon>
+        </button>
+    </div>
+</div>
+
+<!-- CASO NÃO EXISTA ESTRUTURA DE STEPPER (FORMULÁRIO SIMPLES) -->
+<div style="background-color: white;" class="mb-4 p-2 rounded-2xl shadow w-full inline-block"
+    *ngIf="formStepperStructure.length == 0">
+    <form id="formBase" [formGroup]="resourceForm">
+        <ng-container style="display: flex; padding: 4px;" #placeToRender></ng-container>
+    </form>
+
+    <div id="fixedButtons" class="flex justify-end items-center px-6 py-4 space-x-2">
+        <button mat-fab class="px-6 ml-3" (click)="return()" color="warn">
+            <mat-icon>arrow_back</mat-icon>
+        </button>
+        <button (click)="submitFormFunction()" mat-fab class="px-6 ml-3">
+            <mat-icon>save</mat-icon>
+        </button>
+    </div>
+</div>

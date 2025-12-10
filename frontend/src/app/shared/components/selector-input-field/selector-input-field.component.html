@@ -1,0 +1,25 @@
+<mat-form-field appearance="outline" class="w-full" *ngIf="selectItemsLimit > 1">
+  <mat-label>{{ label }}</mat-label>
+  <mat-select [formControl]="inputValue" multiple>
+    <mat-select-trigger>
+      <span *ngFor="let value of getSelectedDisplay(); let last = last">
+        {{ value }}{{ !last ? ', ' : '' }}
+      </span>
+    </mat-select-trigger>
+    <mat-option *ngFor="let value of valuesList" [value]="value">
+      {{ value[this.translocoService.getActiveLang()] }}
+    </mat-option>
+  </mat-select>
+</mat-form-field>
+
+<mat-form-field appearance="outline" class="w-full" *ngIf="selectItemsLimit <= 1">
+  <mat-label>{{ label }}</mat-label>
+  <mat-select [formControl]="inputValue">
+    <mat-select-trigger>
+      {{ getSelectedDisplay()[0] }}
+    </mat-select-trigger>
+    <mat-option *ngFor="let value of valuesList" [value]="value">
+      {{ value[this.translocoService.getActiveLang()] }}
+    </mat-option>
+  </mat-select>
+</mat-form-field>

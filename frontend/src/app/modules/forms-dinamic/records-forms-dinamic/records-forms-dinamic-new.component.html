@@ -1,0 +1,206 @@
+<div style="display: flex; flex-direction: column; width: 100%; height: 100%;">
+  
+  <!-- Header com busca -->
+  <div style="padding: 10px; background-color: white; border-radius: 5px; margin-bottom: 10px;">
+    <div style="display: flex; flex-direction: row; align-items: center; gap: 15px; flex-wrap: wrap;">
+      <!-- Título -->
+      <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px;">
+        <mat-icon style="color: #3f51b5;">assignment</mat-icon>
+        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 600; color: #333;">Registros do Formulário</h1>
+      </div>
+      
+      <!-- Busca -->
+      <div style="position: relative; min-width: 250px;">
+        <mat-icon style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #666;">search</mat-icon>
+        <input 
+          type="text" 
+          placeholder="Buscar por usuário..."
+          [(ngModel)]="searchTerm"
+          (input)="filterUsers()"
+          style="width: 100%; padding: 10px 10px 10px 40px; border: 1px solid #ddd; border-radius: 5px; outline: none; font-size: 14px;">
+      </div>
+      
+      <!-- Estatísticas -->
+      <div style="display: flex; gap: 10px;">
+        <div style="background-color: #e3f2fd; padding: 8px 12px; border-radius: 5px; text-align: center; min-width: 70px;">
+          <div style="font-size: 1.2rem; font-weight: bold; color: #1976d2;">{{ records?.length || 0 }}</div>
+          <div style="font-size: 0.75rem; color: #1976d2;">Registros</div>
+        </div>
+        <div style="background-color: #e8f5e8; padding: 8px 12px; border-radius: 5px; text-align: center; min-width: 70px;">
+          <div style="font-size: 1.2rem; font-weight: bold; color: #388e3c;">{{ filteredUsersList?.length || 0 }}</div>
+          <div style="font-size: 0.75rem; color: #388e3c;">Usuários</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" style="margin: auto; padding: 50px;">
+    <mat-spinner></mat-spinner>
+    <p style="text-align: center; margin-top: 20px; color: #666;">Carregando registros...</p>
+  </div>
+
+  <!-- Erro -->
+  <div *ngIf="hasError && !loading" style="margin: auto; padding: 50px; text-align: center;">
+    <mat-icon style="font-size: 48px; color: #f44336; margin-bottom: 20px;">error</mat-icon>
+    <h3 style="color: #333; margin-bottom: 10px;">Erro ao carregar registros</h3>
+    <p style="color: #666; margin-bottom: 20px;">{{ errorMessage }}</p>
+    <button mat-raised-button color="primary" (click)="retryLoad()">
+      <mat-icon>refresh</mat-icon>
+      Tentar novamente
+    </button>
+  </div>
+
+  <!-- Estado vazio -->
+  <div *ngIf="!loading && !hasError && records?.length === 0" style="margin: auto; padding: 50px; text-align: center;">
+    <mat-icon style="font-size: 48px; color: #999; margin-bottom: 20px;">inbox</mat-icon>
+    <h3 style="color: #333; margin-bottom: 10px;">Nenhum registro encontrado</h3>
+    <p style="color: #666;">Não há registros para este formulário no momento.</p>
+  </div>
+
+  <!-- Busca vazia -->
+  <div *ngIf="!loading && !hasError && records?.length > 0 && filteredUsersList?.length === 0 && searchTerm" 
+       style="margin: auto; padding: 50px; text-align: center;">
+    <mat-icon style="font-size: 48px; color: #ff9800; margin-bottom: 20px;">search_off</mat-icon>
+    <h3 style="color: #333; margin-bottom: 10px;">Nenhum resultado encontrado</h3>
+    <p style="color: #666; margin-bottom: 20px;">Tente buscar por outro termo ou limpe o filtro.</p>
+    <button mat-raised-button (click)="searchTerm = ''; filterUsers()">
+      <mat-icon>clear</mat-icon>
+      Limpar filtro
+    </button>
+  </div>
+
+  <!-- Lista de registros -->
+  <div *ngIf="!loading && !hasError && filteredUsersList?.length > 0" 
+       class="card-layout" 
+       style="flex: 1; overflow-y: auto; padding: 10px;">
+    
+    <div *ngFor="let user of filteredUsersList" 
+         style="background: white; border-radius: 8px; padding: 15px; border: 1px solid #e0e0e0; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      
+      <!-- Header do usuário -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <mat-icon style="color: #3f51b5;">person</mat-icon>
+          <div>
+            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 500; color: #333;">{{ user.nome }}</h3>
+            <p style="margin: 0; font-size: 0.85rem; color: #666;">ID: {{ user.id }}</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <!-- Códigos das perguntas do usuário -->
+          <div *ngIf="getUsuarioCodigosPerguntas(user).length > 0" style="display: flex; gap: 4px; flex-wrap: wrap;">
+            <span *ngFor="let codigo of getUsuarioCodigosPerguntas(user).slice(0, 3)" 
+                  style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2px 6px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; font-family: 'Courier New', monospace;">
+              {{ codigo }}
+            </span>
+            <span *ngIf="getUsuarioCodigosPerguntas(user).length > 3" 
+                  style="background: #f5f5f5; color: #666; padding: 2px 6px; border-radius: 6px; font-size: 0.7rem;">
+              +{{ getUsuarioCodigosPerguntas(user).length - 3 }}
+            </span>
+          </div>
+          <div style="background-color: #f5f5f5; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; color: #666;">
+            {{ user.records.length }} registro{{ user.records.length !== 1 ? 's' : '' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid de registros -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
+        <div *ngFor="let record of user.records; let i = index" 
+             style="background-color: #f9f9f9; border-radius: 6px; padding: 12px; border: 1px solid #e8e8e8;">
+          
+          <!-- Header do registro -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="background-color: #3f51b5; color: white; width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold;">
+                {{ i + 1 }}
+              </div>
+              <div>
+                <p style="margin: 0; font-size: 0.9rem; font-weight: 500; color: #333;">Registro #{{ record.id }}</p>
+                <p style="margin: 0; font-size: 0.75rem; color: #666;" *ngIf="record.createdAt">
+                  {{ record.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                </p>
+                <!-- Código da Pergunta -->
+                <div *ngIf="getCodigoPergunta(record)" style="margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                  <mat-icon style="font-size: 12px; width: 12px; height: 12px; color: #667eea;">quiz</mat-icon>
+                  <span style="font-size: 0.7rem; color: #667eea; font-weight: 600; background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); padding: 2px 6px; border-radius: 6px; font-family: 'Courier New', monospace;">
+                    {{ getCodigoPergunta(record) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Status badges -->
+            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
+              <span [style.background-color]="record.ativo ? '#e8f5e8' : '#ffebee'"
+                    [style.color]="record.ativo ? '#2e7d32' : '#c62828'"
+                    style="padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; font-weight: 500;">
+                {{ record.ativo ? 'Ativo' : 'Inativo' }}
+              </span>
+              <span *ngIf="record.finalizado !== undefined"
+                    [style.background-color]="record.finalizado ? '#e3f2fd' : '#fff3e0'"
+                    [style.color]="record.finalizado ? '#1565c0' : '#ef6c00'"
+                    style="padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; font-weight: 500;">
+                {{ record.finalizado ? 'Finalizado' : 'Pendente' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Informações do registro -->
+          <div style="margin-bottom: 10px;">
+            <!-- Código da Pergunta (destacado) -->
+            <div *ngIf="getCodigoPergunta(record)" style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 6px 8px; border-radius: 6px;">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: white;">quiz</mat-icon>
+              <span style="font-size: 0.8rem; font-weight: 600;">Código da Pergunta: {{ getCodigoPergunta(record) }}</span>
+            </div>
+            
+            <div *ngIf="record.dataHora" style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #666;">schedule</mat-icon>
+              <span style="font-size: 0.8rem; color: #666;">{{ record.dataHora | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            
+            <div *ngIf="record.respostas && record.respostas.length > 0" 
+                 style="background-color: white; border-radius: 4px; padding: 8px; border: 1px solid #e0e0e0;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.8rem; font-weight: 500; color: #333;">Respostas</span>
+                <span style="background-color: #e3f2fd; color: #1565c0; padding: 1px 6px; border-radius: 8px; font-size: 0.7rem;">
+                  {{ record.respostas.length }}
+                </span>
+              </div>
+              <div style="max-height: 60px; overflow-y: auto;">
+                <div *ngFor="let resposta of record.respostas.slice(0, 2)" style="margin-bottom: 4px; font-size: 0.75rem;">
+                  <span style="color: #666;">{{ resposta.pergunta || 'Campo' }}:</span>
+                  <span style="margin-left: 4px; color: #333;">{{ resposta.resposta || resposta.valor || 'N/A' }}</span>
+                </div>
+                <p *ngIf="record.respostas.length > 2" style="margin: 4px 0 0 0; font-size: 0.7rem; color: #3f51b5; font-weight: 500;">
+                  +{{ record.respostas.length - 2 }} mais...
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ações -->
+          <div style="display: flex; gap: 6px;">
+            <button 
+              mat-stroked-button
+              color="primary"
+              (click)="viewRecordDetails(record)"
+              style="flex: 1; font-size: 0.8rem; padding: 6px;">
+              <mat-icon style="font-size: 16px; width: 16px; height: 16px;">visibility</mat-icon>
+              Ver
+            </button>
+            <button 
+              mat-stroked-button
+              color="accent"
+              (click)="editRecord(record)"
+              style="flex: 1; font-size: 0.8rem; padding: 6px;">
+              <mat-icon style="font-size: 16px; width: 16px; height: 16px;">edit</mat-icon>
+              Editar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

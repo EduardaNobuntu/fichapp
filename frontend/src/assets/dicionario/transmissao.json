@@ -1,0 +1,252 @@
+{
+    "config": {
+        "modified": "2025-06-24T14:40:40.522838Z",
+        "description": "Cadastro de transmissao",
+        "name": "Transmissao",
+        "apiUrl": "api/transmissoes",
+        "route": "transmissoes",
+        "title": {
+            "pt": "",
+            "en": "Transmission"
+        },
+        "searchableFields": [],
+        "localStorage": true,
+        "filter": true,
+        "addNew": true,
+        "edit": true,
+        "columnsQuantity": 3,
+        "delete": true,
+        "isFormStepper": false,
+        "isLinearFormStepper": false
+    },
+    "attributes": [
+        {
+            "name": "nome",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "assunto",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "mensagem",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "emailRemetente",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "emailSenha",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "contato",
+            "type": "subform",
+            "many": true,
+            "className": "Contato",
+            "apiUrl": "api/contatos",
+            "fieldDisplayedInLabel": "nome",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "visibleForm": true,
+            "showXlsxUpload": true,
+            "properties": [
+                {
+                    "type": "string",
+                    "name": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "email",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "number",
+                    "name": "telefone",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                 {
+                    "type": "manyToOne",
+                    "name": "transmissao",
+                    "fieldDisplayedInLabel": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        },
+        {
+            "name": "formulario",
+            "type": "manyToOne",
+            "className": "Formulario",
+            "many": false,
+            "apiUrl": "api/formularios",
+            "fieldDisplayedInLabel": "nome",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "properties": [
+                {
+                    "type": "string",
+                    "name": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "ativo",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraInicio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraFinal",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "number",
+                    "name": "numRespostaRelatorio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "alternarEmSessoes",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                 {
+                    "type": "subform",
+                    "name": "sessoes",
+                    "fieldDisplayedInLabel": "codigoSessao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "item",
+                    "fieldDisplayedInLabel": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "transmissao",
+                    "fieldDisplayedInLabel": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        }
+    ]
+}

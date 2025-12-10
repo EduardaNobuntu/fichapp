@@ -1,0 +1,169 @@
+{
+    "config":{ 
+        "modified": "2025-09-22T21:24:08.535592Z", 
+        "description": "Cadastro de sessao ",  
+        "name": "Sessao", 
+        "apiUrl": "api/sessoes",
+        "route": "sessao",
+        "title": { 
+            "pt": "Sessao", 
+            "en": "FormsSession" 
+        }, 
+        "searchableFields": [
+        ], 
+
+        "localStorage": true,
+        "filter": true, 
+        "addNew": true, 
+        "edit": true, 
+        "columnsQuantity": 3,
+        "delete": true,
+        "isFormStepper": false,
+        "isLinearFormStepper": false
+    }, 
+    "attributes": [ 
+        { 
+            "name":"codigoSessao", 
+            "type": "number", 
+            "mask": "Numero", 
+            "isRequired": true, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": true, 
+            "visibleForm": true
+        },
+        { 
+            "name":"tituloSessao", 
+            "type": "string", 
+            "limiteOfChars": 255, 
+            "mask": "Texto", 
+            "isRequired": true, 
+            "visibleCard": true, 
+            "visibleGrid": true, 
+            "visibleFilter": true, 
+            "visibleList": true, 
+            "visibleForm": true
+        },
+        {
+            "name": "formulario",
+            "type": "manyToOne",
+            "className": "Formulario",
+            "many": false,
+            "apiUrl": "api/formularios",
+            "fieldDisplayedInLabel": "nome",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "properties": [
+                {
+                    "type": "string",
+                    "name": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "ativo",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraInicio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraFinal",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "number",
+                    "name": "numRespostaRelatorio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "alternarEmSessoes",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                 {
+                    "type": "subform",
+                    "name": "sessoes",
+                    "fieldDisplayedInLabel": "codigoSessao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },      
+                {
+                    "type": "subform",
+                    "name": "item",
+                    "fieldDisplayedInLabel": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                  {
+                    "type": "textEditor",
+                    "name": "corpoDoEmail",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "contato",
+                    "fieldDisplayedInLabel": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        }
+    ] 
+}

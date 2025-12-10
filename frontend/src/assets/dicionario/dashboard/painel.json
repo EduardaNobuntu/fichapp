@@ -1,0 +1,84 @@
+{
+    "config":{ 
+        "modified": "2025-09-22T21:24:27.454282Z", 
+        "name": "test", 
+        "gridColumns": 3, 
+        "gridRows": 3, 
+        "gridWidth": 100, 
+        "gridHeight": 100 
+    }, 
+    "graphic": [ 
+        { 
+            "value":  
+                { 
+                    "name": "tabela", 
+                    "value": "total", 
+                    "typeData": "default" 
+                }, 
+                "charts": { 
+                    "title": "Vendas Tipo Torta", 
+                    "type": "pie-chart", 
+                    "typeOfData": "Number", 
+                    "colorSchema": "", 
+                    "animations": True, 
+                    "legendTitle": "Titulo legenda", 
+                    "legendPosition": "below", 
+                    "hideZeroValues": False, 
+                    "dataLabels": True, 
+                    "gridLines": True, 
+                    "xAxisLabel": "", 
+                    "yAxisLabel": "Vendas" ,
+                    "apiUrl": "consulta-livro-razao/chart", 
+                    "apiUrlFilter": "consulta-livro-razao/chartFilter"
+                  }
+            },
+        { 
+            "value":  
+                { 
+                    "name": "tabela", 
+                    "value": "total", 
+                    "typeData": "default" 
+                }, 
+                "charts": { 
+                    "title": "Vendas tipo barra horizontal", 
+                    "type": "horizontal-bar-chart", 
+                    "typeOfData": "Number", 
+                    "colorSchema": "", 
+                    "animations": True, 
+                    "legendTitle": "Titulo legenda", 
+                    "legendPosition": "below", 
+                    "hideZeroValues": False, 
+                    "dataLabels": True, 
+                    "gridLines": True, 
+                    "xAxisLabel": "", 
+                    "yAxisLabel": "Vendas" ,
+                    "apiUrl": "consulta-livro-razao/chart", 
+                    "apiUrlFilter": "consulta-livro-razao/chartFilter"
+                  }
+            },
+        { 
+            "value":  
+                { 
+                    "name": "tabela", 
+                    "value": "total", 
+                    "typeData": "default" 
+                }, 
+                "charts": { 
+                    "title": "Titulo", 
+                    "type": "horizontal-bar-chart", 
+                    "typeOfData": "Number", 
+                    "colorSchema": "", 
+                    "animations": True, 
+                    "legendTitle": "Titulo legenda", 
+                    "legendPosition": "below", 
+                    "hideZeroValues": False, 
+                    "dataLabels": True, 
+                    "gridLines": True, 
+                    "xAxisLabel": "", 
+                    "yAxisLabel": "Vendas" ,
+                    "apiUrl": "consulta-livro-razao/chart", 
+                    "apiUrlFilter": "consulta-livro-razao/chartFilter"
+                  }
+            }
+    ] 
+}

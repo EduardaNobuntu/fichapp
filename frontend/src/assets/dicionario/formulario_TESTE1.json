@@ -1,0 +1,69 @@
+{
+  "config": {
+    "modified": "2025-10-01T13:03:05.172Z",
+    "description": "F",
+    "name": "TESTE1",
+    "icone": null,
+    "apiUrl": "api/registrosDoFormulario",
+    "route": "registrosDoFormulario",
+    "title": {
+      "pt": "",
+      "en": "Dinamic Form Title"
+    },
+    "searchableFields": [],
+    "localStorage": true,
+    "filter": true,
+    "addNew": true,
+    "edit": true,
+    "columnsQuantity": 2,
+    "delete": true,
+    "isFormStepper": true,
+    "isFormSession": true,
+    "steps": [
+      "1",
+      "2"
+    ],
+    "sessions": [
+      69
+    ],
+    "saveStepByStep": true,
+    "isLinearFormStepper": false,
+    "showFormHeader": true
+  },
+  "attributes": [
+    {
+      "name": "P",
+      "itemid": 52,
+      "type": "string",
+      "optionList": [],
+      "selectItemsLimit": 2,
+      "mask": "Texto",
+      "isRequired": true,
+      "visibleCard": true,
+      "visibleGrid": true,
+      "visibleFilter": true,
+      "visibleList": true,
+      "visibleForm": true,
+      "step": "1",
+      "session": 69,
+      "sessionTitle": "Sessão 69"
+    },
+    {
+      "name": "PP",
+      "itemid": 53,
+      "type": "string",
+      "optionList": [],
+      "selectItemsLimit": 2,
+      "mask": "Texto",
+      "isRequired": true,
+      "visibleCard": true,
+      "visibleGrid": true,
+      "visibleFilter": true,
+      "visibleList": true,
+      "visibleForm": true,
+      "step": "2",
+      "session": 69,
+      "sessionTitle": "Sessão 69"
+    }
+  ]
+}

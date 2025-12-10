@@ -1,0 +1,23 @@
+<div class="card-container" (click)="openEditor()">
+  <div class="card-header">
+    <mat-icon class="header-icon">edit</mat-icon>
+    <h3 class="header-title">
+      {{ formattedLabel }}
+      <span *ngIf="isRequired" class="text-danger">*</span>
+    </h3>
+  </div>
+
+  <div class="card-body">
+    <div *ngIf="inputValue.value; else emptyState"
+         class="card-content"
+         [innerHTML]="previewHtml">
+    </div>
+
+    <ng-template #emptyState>
+      <div class="card-placeholder">
+        Clique para adicionar texto...
+      </div>
+    </ng-template>
+  </div>
+</div>
+  <br>

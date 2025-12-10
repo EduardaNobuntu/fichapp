@@ -1,0 +1,374 @@
+{
+    "config": {
+        "modified": "2025-06-24T14:40:34.018575Z",
+        "description": "Cadastro de itens do formulario",
+        "name": "Item",
+        "apiUrl": "api/itens",
+        "withSession": true,
+        "sessionTable": "sessaoDoFormulario",
+        "withChildren": true,
+        "route": "itens",
+        "title": {
+            "pt": "",
+            "en": "Item"
+        },
+        "searchableFields": [],
+        "localStorage": true,
+        "filter": true,
+        "addNew": true,
+        "edit": true,
+        "columnsQuantity": 3,
+        "delete": true,
+        "isFormStepper": false,
+        "isLinearFormStepper": false,
+        "showXlsxUpload": true
+    },
+    "attributes": [
+        {
+            "name": "codigo",
+            "type": "number",
+            "mask": "Numero",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "descricao",
+            "type": "string",
+            "limiteOfChars": 255,
+            "mask": "Texto",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "tipoPergunta",
+            "type": "selector",
+            "optionList": [
+                {
+                    "pt": "Multipla Escolha",
+                    "en": "Multiple Choice",
+                    "id": "multiplaEscolha"
+                },
+                {
+                    "pt": "Caixa De Selecao",
+                    "en": "Check box ",
+                    "id": "caixaDeSelecao"
+                },
+                {
+                    "pt": "Lista Suspensa",
+                    "en": "Dropdown List ",
+                    "id": "listaSuspensa"
+                },
+                {
+                    "pt": "Resposta Curta",
+                    "en": "Short Answer",
+                    "id": "respostaCurta"
+                },
+                {
+                    "pt": "Paragrafo",
+                    "en": "Paragraph",
+                    "id": "paragrafo"
+                },
+                {
+                    "pt": "Upload De Arquivo",
+                    "en": "File Upload",
+                    "id": "uploadDeArquivo"
+                },
+                {
+                    "pt": "Escala Linear",
+                    "en": "Linear Scale ",
+                    "id": "escalaLinear"
+                },
+                {
+                    "pt": "Grade De Multipla Escolha",
+                    "en": "Multiple Choice Grid ",
+                    "id": "gradeDeMultiplaEscolha"
+                },
+                {
+                    "pt": "Grade De Caixa De Selecao",
+                    "en": "Checkbox Grid ",
+                    "id": "gradeDeCaixaDeSelecao"
+                },
+                {
+                    "pt": "Data",
+                    "en": "Date",
+                    "id": "data"
+                },
+                {
+                    "pt": "Hora",
+                    "en": "Hour",
+                    "id": "hora"
+                },
+                {
+                    "pt": "Localizacao",
+                    "en": "Localization",
+                    "id": "localizacao"
+                },
+                {
+                    "pt": "Captura De Localizacao",
+                    "en": "Location Capture ",
+                    "id": "capturaDeLocalizacao"
+                },
+                {
+                    "pt": "Capture De Foto",
+                    "en": "Picture Capture ",
+                    "id": "capturaDeFoto"
+                },
+                {
+                    "pt": "Captura de Video",
+                    "en": "Video Capture",
+                    "id": "capturaDeVideo"
+                },
+                {
+                    "pt": "Chave Estrangeira",
+                    "en": "Foreign Key ",
+                    "id": "chaveEstrangeira"
+                }
+            ],
+            "selectItemsLimit": 1,
+            "mask": "Opcoes",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "obrigatoria",
+            "type": "boolean",
+            "mask": "Boolean",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "outro",
+            "type": "boolean",
+            "mask": "Boolean",
+            "isRequired": true,
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "visibleForm": true
+        },
+        {
+            "name": "alternativa",
+            "type": "subform",
+            "many": true,
+            "className": "Alternativa",
+            "apiUrl": "api/alternativas",
+            "withChildren": true,
+            "fieldDisplayedInLabel": "descricaoAlternativa",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "visibleForm": true,
+            "properties": [
+                {
+                    "type": "number",
+                    "name": "codigoAlternativa",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "descricaoAlternativa",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        },
+        {
+            "name": "sessao",
+            "type": "manyToOne",
+            "many": true,
+            "withSession": false,
+            "className": "Sessao",
+            "apiUrl": "api/sessoes",
+            "fieldDisplayedInLabel": "codigoSessao",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "visibleForm": false,
+            "showXlsxUpload": false,
+            "properties": [
+                {
+                    "type": "number",
+                    "name": "codigoSessao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "tituloSessao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "manyToOne",
+                    "name": "item",
+                    "fieldDisplayedInLabel": "codigo",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        },
+        {
+            "name": "formulario",
+            "type": "manyToOne",
+            "className": "Formulario",
+            "many": false,
+            "apiUrl": "api/formularios",
+            "fieldDisplayedInLabel": "nome",
+            "visibleCard": true,
+            "visibleGrid": true,
+            "visibleFilter": true,
+            "visibleList": true,
+            "forageinKey": "id",
+            "lookup": true,
+            "viewDetails": true,
+            "addNew": true,
+            "properties": [
+                {
+                    "type": "string",
+                    "name": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "ativo",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "string",
+                    "name": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraInicio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "date",
+                    "name": "dataHoraFinal",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "number",
+                    "name": "numRespostaRelatorio",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "boolean",
+                    "name": "alternarEmSessoes",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "sessoes",
+                    "fieldDisplayedInLabel": "codigoSessao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "item",
+                    "fieldDisplayedInLabel": "descricao",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "textEditor",
+                    "name": "corpoDoEmail",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                },
+                {
+                    "type": "subform",
+                    "name": "contato",
+                    "fieldDisplayedInLabel": "nome",
+                    "visibleCard": true,
+                    "visibleGrid": true,
+                    "visibleFilter": true,
+                    "visibleList": true,
+                    "visibleForm": true
+                }
+            ]
+        }
+    ]
+}

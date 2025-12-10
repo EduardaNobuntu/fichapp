@@ -1,0 +1,35 @@
+<div class="content" *ngIf="showForm">
+  <div class="header">
+    <mat-icon class="header-icon">view_module</mat-icon>
+    <h2 class="header-title">{{ className }}</h2>
+  </div>
+  <div *ngIf="showXlsxUpload " style="margin-bottom: 10px;">
+    <button mat-raised-button color="primary" (click)="fileInput.click()">
+      <mat-icon>upload</mat-icon>
+      Importar por .xlsx
+    </button>
+    <input type="file" #fileInput accept=".xlsx" style="display:none" (change)="onXlsxSelected($event)">
+  </div>
+  <div *ngIf="isSelectable == true"
+    style="display: flex; flex-direction: row; width: 100%; background-color: white; border-radius: 5px; margin-bottom: 5px;">
+  </div>
+
+  <!-- Cards criados -->
+  <div style="flex:1; overflow-y: auto; overflow-x: auto;">
+    <ng-container #placeToRender></ng-container>
+  </div>
+
+  <div *ngIf="isLoading == true" style="margin: auto;">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <div style="display: flex; flex-direction: row; justify-content:flex-start; width: 100%; margin-top: 10px;">
+    <button mat-fab (click)="openFormOnDialog()" style="margin-right: 10px;">
+      <mat-icon>add</mat-icon>
+    </button>
+
+    <button mat-fab (click)="deleteSubForm(selectedItems)" *ngIf="selectedItems.length > 0">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </div>
+</div>

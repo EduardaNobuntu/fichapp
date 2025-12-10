@@ -1,0 +1,78 @@
+{
+ "home-page-component": {
+    "do-login": "Fazer login", 
+    "test-now": "Teste agora", 
+    "product-name": "FichApp", 
+    "short-product-description": "Crie formulários, fichas, checklist ou enquetes e veja os resultados em tabelas e gráficos com praticidade.", 
+    "long-product-description": "Colete dados por desktop ou dispositivos móveis mesmo off-line. Customize formulários, faça controle de acesso por grupo de operadores, com propriedade e posse exclusiva dos seus dados no banco de dados de sua escolha.", 
+    "workspace": "WorkSpace" 
+  }, 
+
+"Formulario": {
+        "Formulario": "Formulario",
+        "nome": "nome",
+        "ativo": "Ativo",
+        "descricao": "Descricao",
+        "dataHoraInicio": "DataHoraInicio",
+        "dataHoraFinal": "DataHoraFinal",
+        "numRespostaRelatorio": "NumRespostaRelatorio",
+        "alternarEmSessoes": "AlternarEmSessoes",
+        "icone": "Icones",
+        "sessoes": "Sessao",
+        "item": "Item",
+        "transmissao": "Transmissao"
+    },
+"Item": {
+        "Item": "Item",
+        "codigo": "codigo",
+        "descricao": "Descricao",
+        "tipoPergunta": "TipoPergunta",
+        "obrigatoria": "Obrigatoria",
+        "outro": "Outro",
+        "alternativa": "Alternativa",
+        "sessao": "Sessao",
+        "formulario": "formulario"
+    },
+"Alternativa": {
+        "Alternativa": "Alternativas",
+        "codigoAlternativa": "codigo Alternativa",
+        "descricaoAlternativa": "DescricaoAlternativa"
+    },
+"Sessao": {
+        "Sessao": "Sessao",
+        "codigoSessao": "codigo Sessao",
+        "tituloSessao": "titulo Sessao"
+    },
+"RegistroDoFormulario": {
+        "RegistroDoFormulario": "RegistrosDoFormulario",
+        "formulario": "Formulario",
+        "usuario": "usuario",
+        "detalhesDoRegistro": "Resposta",
+        "dataDeRegistro": "data De Registro",
+        "registroByLink": "registro By Link",
+        "wasEdited": "was Edited",
+        "editedBy": "edited By",
+        "editedAt": "edited At"
+    },
+"Transmissao": {
+        "Transmissao": "Transmissao",
+        "nome": "nome",
+        "assunto": "Assunto",
+        "mensagem": "Mensagem",
+        "emailRemetente": "EmailRemetente",
+        "emailSenha": "EmailSenha",
+        "contato": "Contato",
+        "formulario": "Formulario"
+    },
+"Contato": {
+        "Contato": "Contato",
+        "nome": "nome",
+        "email": "Email",
+        "telefone": "Telefone"
+    },
+"ConsultaLivroRazao": {
+        "ConsultaLivroRazao": "Livro Razão",
+        "tabela": "tabela",
+        "total": "total"
+    }
+}

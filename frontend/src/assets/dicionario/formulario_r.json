@@ -1,0 +1,51 @@
+{
+  "config": {
+    "modified": "2025-09-29T19:55:59.756Z",
+    "description": "r",
+    "name": "r",
+    "icone": null,
+    "apiUrl": "api/registrosDoFormulario",
+    "route": "registrosDoFormulario",
+    "title": {
+      "pt": "",
+      "en": "Dinamic Form Title"
+    },
+    "searchableFields": [],
+    "localStorage": true,
+    "filter": true,
+    "addNew": true,
+    "edit": true,
+    "columnsQuantity": 1,
+    "delete": true,
+    "isFormStepper": true,
+    "isFormSession": true,
+    "steps": [
+      "1"
+    ],
+    "sessions": [
+      66
+    ],
+    "saveStepByStep": true,
+    "isLinearFormStepper": false,
+    "showFormHeader": true
+  },
+  "attributes": [
+    {
+      "name": "rp",
+      "itemid": 49,
+      "type": "string",
+      "optionList": [],
+      "selectItemsLimit": 2,
+      "mask": "Texto",
+      "isRequired": true,
+      "visibleCard": true,
+      "visibleGrid": true,
+      "visibleFilter": true,
+      "visibleList": true,
+      "visibleForm": true,
+      "step": "1",
+      "session": 66,
+      "sessionTitle": "Sessão 66"
+    }
+  ]
+}
