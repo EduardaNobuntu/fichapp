@@ -1,7 +1,7 @@
 import { Component, Injector, Input, OnChanges, OnDestroy, OnInit } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { BaseFieldComponent } from '../base-field/base-field.component';
-import { Subject, takeUntil } from 'rxjs';
+import { distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'input-field',
@@ -305,12 +305,12 @@ export class InputFieldComponent extends BaseFieldComponent implements OnInit, O
       this.inputValue.setValue(formControl.value ?? this.defaultValue ?? null);
 
       // Quando o input muda atualiza o form pai
-      this.inputValue.valueChanges.pipe(takeUntil(this.ngUnsubscribe)).subscribe(value => {
+      this.inputValue.valueChanges.pipe(takeUntil(this.ngUnsubscribe), distinctUntilChanged()).subscribe(value => {
         formControl.setValue(value);
       });
 
       // Quando o form pai muda atualiza o input
-      formControl.valueChanges.pipe(takeUntil(this.ngUnsubscribe)).subscribe(value => {
+      formControl.valueChanges.pipe(takeUntil(this.ngUnsubscribe), distinctUntilChanged()).subscribe(value => {
         if (value !== this.inputValue.value) {
           this.inputValue.setValue(value, { emitEvent: false });
         }

@@ -350,7 +350,6 @@ export class FormSpaceBuildComponent
       this.initialStepIndex = 0;
       return;
     }
-    console.log('Respostas respondidas:', this.respostasRespondidas.length);
 
     if (!this.respostasRespondidas) {
       this.respostasRespondidas = [];
@@ -377,7 +376,6 @@ export class FormSpaceBuildComponent
       });
 
       if (!todosRespondidos) {
-        console.log(`Step inicial ${i}`);
         primeiroStepNaoRespondido = i;
         break;
       }
@@ -385,7 +383,6 @@ export class FormSpaceBuildComponent
 
     if (primeiroStepNaoRespondido === -1) {
       this.initialStepIndex = Math.max(this.formStepperStructure.length - 1, 0);
-      console.log(`Ultimo step ${this.initialStepIndex}`);
     } else {
       this.initialStepIndex = Math.min(primeiroStepNaoRespondido, this.formStepperStructure.length - 1);
     }
@@ -408,7 +405,6 @@ export class FormSpaceBuildComponent
 
         setTimeout(() => {
           if (this.stepper.selectedIndex === this.initialStepIndex) {
-            console.log(`Navegação para step ${this.initialStepIndex}`);
           } else if (tentativa < maxTentativas) {
             setTimeout(() => this.tentarNavegarStepper(tentativa + 1), tentativa * 150);
           }
@@ -471,11 +467,9 @@ export class FormSpaceBuildComponent
     const previousIndex = event.previouslySelectedIndex;
     const currentIndex = event.selectedIndex;
 
-    console.log(`📍 Mudando do step ${previousIndex} → ${currentIndex}`);
 
     // Evita chamadas concorrentes
     if (this.isRenderingStep) {
-      console.log('[onStepChange] render em progresso — ignorando mudança rápida');
       return;
     }
 
@@ -534,7 +528,6 @@ export class FormSpaceBuildComponent
   }
 
   async submitStepFields(stepIndex: number) {
-    console.log(`[submitStepFields] Submetendo campos do step ${stepIndex}`);
     const stepFields = this.formStepperStructure[stepIndex]?.fields || [];
     const formValue = this.resourceForm.value;
     const idResposta = formValue.id;
@@ -583,14 +576,12 @@ export class FormSpaceBuildComponent
       }
 
       for (const valorIndividual of registro) {
-        console.log('[submitStepFields] Processando valor individual', { key, valorIndividual });
 
         let respostaExistenteRemota: any[] = [];
         try {
           respostaExistenteRemota = await firstValueFrom(
             this.registroDoFormularioService.getByUsuarioAndItemFormulario(usuarioParaVerificar, Number(itemDoFormularioId), JSON.parse(localStorage.getItem('tenantConnection') || '{}'))
           );
-          console.log('🔍 Resposta existente remota encontrada:', respostaExistenteRemota);
 
           // 🔒 Garante que só registros do item atual fiquem
           if (Array.isArray(respostaExistenteRemota)) {
@@ -612,12 +603,6 @@ export class FormSpaceBuildComponent
 
         const respostaExistente =
           (respostaExistenteRemota?.length ? respostaExistenteRemota[0] : respostaExistenteLocal) || null;
-        console.log('🧩 Verificação existência:', {
-          itemDoFormularioId,
-          usuarioParaVerificar,
-          respostaExistenteRemota,
-          respostaExistenteLocal
-        });
 
         const registroObj = {
           idResposta,
@@ -632,13 +617,10 @@ export class FormSpaceBuildComponent
         // --- CREATE ou UPDATE ---
         try {
           if (!respostaExistente) {
-            console.log('📤 Criando novo registro', registroObj);
             const created = await firstValueFrom(this.registroDoFormularioService.create(registroObj));
             this.respostasRespondidas = [...(this.respostasRespondidas || []), created];
-            console.log('✅ Registro criado com sucesso', created);
           } else {
             const idParaDeletar = respostaExistente.id ?? respostaExistente._id ?? respostaExistente.ID;
-            console.log('🗑️ Atualizando registro existente', idParaDeletar);
             await firstValueFrom(this.registroDoFormularioService.delete(idParaDeletar));
             const created = await firstValueFrom(this.registroDoFormularioService.create(registroObj));
             const idx = this.respostasRespondidas.findIndex((r: any) =>
@@ -646,7 +628,6 @@ export class FormSpaceBuildComponent
             );
             if (idx !== -1) this.respostasRespondidas[idx] = created;
             else this.respostasRespondidas.push(created);
-            console.log('✅ Registro atualizado com sucesso', created);
           }
         } catch (err) {
           console.error('❌ Erro ao salvar registro', err);
@@ -662,7 +643,6 @@ export class FormSpaceBuildComponent
       return;
     }
 
-    console.log(`[submitStepFields] ✅ Finalizado envio do step ${stepIndex}`);
   }
 
   async generateStepFormList() {
@@ -686,7 +666,6 @@ export class FormSpaceBuildComponent
 
               // Define o step inicial após construir todos os components
               setTimeout(() => {
-                console.log('🏗️ Todos os components construídos, definindo step inicial...');
                 this.definirStepInicial();
               }, 300);
             }
@@ -765,38 +744,22 @@ export class FormSpaceBuildComponent
       id: [null],
     });
   }
-private setDialogData() {
-    // ✅ CORREÇÃO 1: Faça uma cópia profunda (Deep Clone) dos dados recebidos
-    // Isso impede que modificar o array aqui afete outros componentes ou o original
-    if (this.data.dataToCreatePage) {
-        this.dataToCreatePage = JSON.parse(JSON.stringify(this.data.dataToCreatePage));
-    }
-
+  private setDialogData(){
+    this.dataToCreatePage = this.data.dataToCreatePage;
     this.resourceForm = this.buildResourceForm(new FormBuilder());
     this.className = this.data.className;
     this.currentFormAction = this.data.currentFormAction;
     this.deleteFormFunction = this.data.deleteFormFunction;
     this.returnFormFunction = this.data.returnFormFunction;
-
-    // ✅ CORREÇÃO 2: Capture as referências locais (const) para garantir o contexto do Closure
-    const localDataPage = this.dataToCreatePage;
-    const localItemEdit = this.data.itemToEdit;
-    const localResourceForm = this.resourceForm;
-    const parentSubmitFunction = this.data.submitFormFunction; // A função original que veio do pai
-
-    if (this.currentFormAction === "edit") {
-        this.submitFormFunction = () => {
-            // Usa as variáveis capturadas LOCALMENTE, garantindo que são desta instância
-            parentSubmitFunction(localDataPage, localItemEdit, localResourceForm);
-        };
+    // this.config = this.data.config;
+    if(this.data.currentFormAction === "edit"){
+      this.submitFormFunction = () => {this.data.submitFormFunction(this.dataToCreatePage, this.data.itemToEdit, this.resourceForm)};
     }
-    
-    if (this.currentFormAction === "new") {
-        this.submitFormFunction = () => {
-            parentSubmitFunction(localDataPage, localResourceForm);
-        };
+    if(this.data.currentFormAction === "new"){
+      this.submitFormFunction = () => {this.data.submitFormFunction(this.dataToCreatePage, this.resourceForm)};
     }
-}
+
+  }
 
 
   private buildDataToCreatePageSteps() {

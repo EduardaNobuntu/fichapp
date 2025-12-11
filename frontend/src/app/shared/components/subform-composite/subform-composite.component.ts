@@ -210,8 +210,6 @@ export class SubformCompositeComponent implements AfterViewInit {
   }
 
   private addImportedItemsFromExcel(JSONDictionary: IPageStructure, importedItems: any[]) {
-    console.log('[DEBUG] Itens importados do Excel:', importedItems);
-    console.log('[DEBUG] JSON do subform para estrutura:', JSONDictionary);
     importedItems.forEach((item) => {
       // Trata o objeto (remove objetos aninhados, pega só IDs, etc)
       const treatedItem = this.objectTratament({ ...item });
@@ -223,8 +221,6 @@ export class SubformCompositeComponent implements AfterViewInit {
       const currentValue = this.inputValue.value || [];
       this.inputValue.setValue([...currentValue, treatedItem]);
     });
-    console.log('[DEBUG] Itens tratados:', this.itemsDisplayed);
-    console.log('[DEBUG] Valor do input atualizado:', this.subClassJSONDictionary)
     // Recria os cards na tela
     const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } =
       this.getAttributesToSubForm(this.subClassJSONDictionary);
@@ -244,11 +240,11 @@ export class SubformCompositeComponent implements AfterViewInit {
       this.formGeneratorService.getJSONFromDicionario(jsonPath).pipe(takeUntil(this.ngUnsubscribe)).subscribe((JSONDictionary: any) => {
 
         this.subClassJSONDictionary = JSONDictionary;
-        console.log("contexto", this.id)
         const dialogRef = this.matDialog.open(FormSpaceBuildComponent, {
           id: this.id,
           maxHeight: '95vh',
           width: '80vw',
+          exitAnimationDuration: '0ms', //SOLUÇÃO DO PROBLEMA
           data: {
             className: this.className,
             dataToCreatePage: JSONDictionary,
@@ -281,7 +277,6 @@ export class SubformCompositeComponent implements AfterViewInit {
 
       let componentCreated;
       componentCreated = this.target.createComponent(SelectableCardComponent).instance;
-      console.log(componentCreated)
 
       this.componentsCreatedList.push(componentCreated);
 
@@ -371,6 +366,7 @@ export class SubformCompositeComponent implements AfterViewInit {
         id: this.dataToCreatePage.attributes[this.index].name,
         maxHeight: '95vh',
         width: '80vw',
+        exitAnimationDuration: '0ms', //SOLUÇÃO DO PROBLEMA
         data: {
           dataToCreatePage: JSONDictionary,
           currentFormAction: 'edit',
@@ -411,7 +407,6 @@ export class SubformCompositeComponent implements AfterViewInit {
       const currentUrl = this.router.url; // pega a URL atual
       const editUrl = `/${frontUrl}/${item.id}/edit`;
 
-      console.log('[DEBUG] Redirecionando para página de edição:', editUrl);
       this.router.navigate([editUrl], { queryParams: { returnUrl: currentUrl } });
     } else {
       this.matSnackBar.open('Não foi possível editar: item sem ID.', 'Fechar', { duration: 3000 });
@@ -448,8 +443,6 @@ export class SubformCompositeComponent implements AfterViewInit {
     let { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } = this.getAttributesToSubForm(JSONDictionary);
     this.createItemsOnList(this.itemsDisplayed, itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm);
 
-    console.log("currentValue subform", this.inputValue.value);
-
     this.matDialog.getDialogById(this.dataToCreatePage.attributes[this.index].name).close();
   }
 
@@ -464,14 +457,14 @@ export class SubformCompositeComponent implements AfterViewInit {
     let jsonPath = environment.jsonPath + nameClass + ".json";
     this.id = Math.random().toString(36).substring(2, 15);
 
-    this.formGeneratorService.getJSONFromDicionario(jsonPath).pipe(takeUntil(this.ngUnsubscribe)).subscribe((JSONDictionary: any) => {
+    this.formGeneratorService.getJSONFromDicionario(jsonPath).pipe(takeUntil(this.ngUnsubscribe), take(1), takeUntil(this.ngUnsubscribe)).subscribe((JSONDictionary: any) => {
 
       this.subClassJSONDictionary = JSONDictionary;
-      console.log("contexto", this.submitForm)
       const dialogRef = this.matDialog.open(FormSpaceBuildComponent, {
         id: this.id,
         maxHeight: '95vh', // Altura máxima de 90% da tela
         width: '80vw',      // Largura de 80% da tela
+        exitAnimationDuration: '0ms', //SOLUÇÃO DO PROBLEMA
         data: {
           className: this.className,
           dataToCreatePage: JSONDictionary,
@@ -491,13 +484,11 @@ export class SubformCompositeComponent implements AfterViewInit {
   }
 
   submitForm(JSONDictionary: IPageStructure, item: FormGroup) {
-    console.log("item no submit form", this.className);
     if (item == null) return;
     this.createSubFormOffline(JSONDictionary, item);
   }
 
   submitFormTableComposite(JSONDictionary: IPageStructure, item: FormGroup, index: any) {
-    console.log("item no submit form", this.className);
     if (item == null) return;
     this.createSubFormCompositeOffline(JSONDictionary, item, index);
   }
@@ -545,13 +536,11 @@ export class SubformCompositeComponent implements AfterViewInit {
         console.error("Erro ao atualizar a lista visual, mas vou fechar o dialog mesmo assim:", error);
     }
 
-    console.log("Tentando fechar dialog com ID:", this.id);
 
     const dialogRef = this.matDialog.getDialogById(this.id);
     
     if (dialogRef) {
         dialogRef.close();
-        console.log("Dialog fechado com sucesso.");
     } else {
         console.warn("Não encontrei um dialog aberto com o ID:", this.id);
     }
@@ -567,7 +556,6 @@ export class SubformCompositeComponent implements AfterViewInit {
     }
 
     item = item.value;
-    console.log(this.itemsDisplayed)
 
     if (this.itemsDisplayed[index]) {
         if (!this.itemsDisplayed[index].subitens) {
@@ -606,7 +594,6 @@ export class SubformCompositeComponent implements AfterViewInit {
     let confirmation = confirm("Deseja realmente deletar os itens selecionados?");
     if (!confirmation) return;
     this.selectedItems = []; //Para o botão de deletar não ficar ativo
-    console.log(items)
     let nameClass = this.dataToCreatePage.attributes[this.index].className;
     nameClass = nameClass.charAt(0).toLowerCase() + nameClass.slice(1);
 
@@ -710,19 +697,14 @@ export class SubformCompositeComponent implements AfterViewInit {
 
 
   private async displayDataOnEdit() {
-    console.log('[DEBUG] inputValue inicial:', this.inputValue);
-
     const data = this.inputValue.value;
     if (!data || data.length === 0) {
-      console.log('[DEBUG] Nenhum valor em inputValue para carregar.');
       return;
     }
 
     const apiUrl = environment.backendUrl + '/' + this.apiUrl;
-    console.log('[DEBUG] Buscando dados de edição em:', apiUrl);
 
     this.getItensFromApiOnEdit(data, apiUrl).subscribe((items) => {
-      console.log('[DEBUG] Itens recebidos da API:', items);
       this.itemsDisplayed = items;
 
       let nameClass = this.dataToCreatePage.attributes[this.index].className;
@@ -741,41 +723,6 @@ export class SubformCompositeComponent implements AfterViewInit {
           this.eventSelectedValues.emit(data);
         });
     });
-  }
-
-  private async displayDataOnEditBeforeSave() {
-    console.log('[DEBUG] inputValue inicial:', this.inputValue);
-
-    const data = this.inputValue.value;
-    if (!data || data.length === 0) {
-      console.log('[DEBUG] Nenhum valor em inputValue para carregar.');
-      return;
-    }
-
-    // Usar diretamente os dados do FormControl
-    this.itemsDisplayed = data;
-    console.log('[DEBUG] Itens carregados diretamente do inputValue:', this.itemsDisplayed);
-    // Agora gerar o subform
-    let nameClass = this.dataToCreatePage.attributes[this.index].className;
-    nameClass = nameClass.charAt(0).toLowerCase() + nameClass.slice(1);
-    const jsonPath = environment.jsonPath + nameClass + ".json";
-
-    this.formGeneratorService.getJSONFromDicionario(jsonPath)
-      .pipe(takeUntil(this.ngUnsubscribe))
-      .subscribe((JSONDictionary: IPageStructure) => {
-        this.subClassJSONDictionary = JSONDictionary;
-        const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } =
-          this.getAttributesToSubForm(JSONDictionary);
-
-        this.createItemsOnList(
-          this.itemsDisplayed,
-          itemDisplayedOnSubFormType,
-          objectDisplayedValueOnSubForm,
-          attributesOnSubForm
-        );
-
-        this.eventSelectedValues.emit(data);
-      });
   }
 
   private getVisibleList() {

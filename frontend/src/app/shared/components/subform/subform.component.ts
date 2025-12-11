@@ -107,7 +107,6 @@ export class SubformComponent implements AfterViewInit {
 // Adicione no início da classe
 private isProcessing: boolean = false;
 private dialogRefsById: Record<string, MatDialogRef<any>> = {};
-  currentDialogCanBeSafelyClosed: boolean = true;
 private dialogStack: MatDialogRef<any>[] = [];
 
   constructor(
@@ -212,8 +211,6 @@ private dialogStack: MatDialogRef<any>[] = [];
   }
 
   private addImportedItemsFromExcel(JSONDictionary: IPageStructure, importedItems: any[]) {
-    console.log('[DEBUG] Itens importados do Excel:', importedItems);
-    console.log('[DEBUG] JSON do subform para estrutura:', JSONDictionary);
     importedItems.forEach((item) => {
       // Trata o objeto (remove objetos aninhados, pega só IDs, etc)
       const treatedItem = this.objectTratament({ ...item });
@@ -225,8 +222,6 @@ private dialogStack: MatDialogRef<any>[] = [];
       const currentValue = this.inputValue.value || [];
       this.inputValue.setValue([...currentValue, treatedItem]);
     });
-    console.log('[DEBUG] Itens tratados:', this.itemsDisplayed);
-    console.log('[DEBUG] Valor do input atualizado:', this.subClassJSONDictionary)
     // Recria os cards na tela
     const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } =
       this.getAttributesToSubForm(this.subClassJSONDictionary);
@@ -248,7 +243,6 @@ private dialogStack: MatDialogRef<any>[] = [];
 
       let componentCreated;
       componentCreated = this.target.createComponent(SelectableCardComponent).instance;
-      console.log(componentCreated)
 
       this.componentsCreatedList.push(componentCreated);
 
@@ -381,7 +375,6 @@ Promise.resolve().then(() => {
       const currentUrl = this.router.url; // pega a URL atual
       const editUrl = `/${frontUrl}/${item.id}/edit`;
 
-      console.log('[DEBUG] Redirecionando para página de edição:', editUrl);
       this.router.navigate([editUrl], { queryParams: { returnUrl: currentUrl } });
     } else {
       this.matSnackBar.open('Não foi possível editar: item sem ID.', 'Fechar', { duration: 3000 });
@@ -418,8 +411,6 @@ Promise.resolve().then(() => {
     let { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } = this.getAttributesToSubForm(JSONDictionary);
     this.createItemsOnList(this.itemsDisplayed, itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm);
 
-    console.log("currentValue subform", this.inputValue.value);
-
     this.matDialog.getDialogById(this.dataToCreatePage.attributes[this.index].name).close();
   }
 
@@ -435,16 +426,14 @@ openFormOnDialog() {
   let jsonPath = environment.jsonPath + nameClass + ".json";
   this.id = Math.random().toString(36).substring(2, 15);
 
-  this.formGeneratorService.getJSONFromDicionario(jsonPath).pipe(takeUntil(this.ngUnsubscribe)).subscribe((JSONDictionary: any) => {
+  this.formGeneratorService.getJSONFromDicionario(jsonPath).pipe(takeUntil(this.ngUnsubscribe), take(1), takeUntil(this.ngUnsubscribe)).subscribe((JSONDictionary: any) => {
     this.subClassJSONDictionary = JSONDictionary;
-
-    // marca que ainda NÃO é seguro fechar o diálogo de baixo imediatamente
-    this.currentDialogCanBeSafelyClosed = false;
 
     const dialogRef = this.matDialog.open(FormSpaceBuildComponent, {
       id: this.id,
       maxHeight: '95vh',
       width: '80vw',
+      exitAnimationDuration: '0ms', //SOLUÇÃO DO PROBLEMA
       data: {
         className: this.className,
         dataToCreatePage: JSONDictionary,
@@ -462,158 +451,10 @@ openFormOnDialog() {
       }
     });
 
-    // guarda a referência para fechar de forma determinística
-    this.dialogRefsById[this.id] = dialogRef;
-    this.dialogStack.push(dialogRef);
-
-    // remove referência quando fechar e agenda microtask para estabilizar o overlay
-    dialogRef.afterClosed().pipe(takeUntil(this.ngUnsubscribe)).subscribe(() => {
-      // remover referências
-      delete this.dialogRefsById[this.id];
-      const idx = this.dialogStack.indexOf(dialogRef);
-      if (idx !== -1) this.dialogStack.splice(idx, 1);
-
-      // ESSENCIAL: microtask para garantir que o overlay foi desmontado e o foco liberado
-      Promise.resolve().then(() => {
-        this.currentDialogCanBeSafelyClosed = true;
-        this.cdr.detectChanges();
-      });
-    });
   });
 }
-
-private sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-/**
- * Espera até que a pilha interna do MatDialog (`matDialog.openDialogs.length`)
- * esteja <= desiredLength, ou até timeout (ms).
- */
-private async waitForOpenDialogsToReach(desiredLength: number, timeout = 1000) {
-  const start = Date.now();
-  while (this.matDialog.openDialogs.length > desiredLength) {
-    if (Date.now() - start > timeout) {
-      // timeout; ainda tentamos prosseguir
-      console.warn('waitForOpenDialogsToReach: timeout waiting for overlay to stabilize');
-      break;
-    }
-    await this.sleep(10);
-  }
-}
-
-/**
- * Fecha apenas o dialog com o id passado, esperando que quaisquer dialogs acima dele
- * sejam desmontados primeiro.
- */
-async safeCloseDialogById(id: string, timeout = 1000) {
-  if (!id) return;
-
-  // encontra ref na stack (preferível) ou no map ou fallback getDialogById
-  let ref = this.dialogStack.find(r => r?.id === id) || this.dialogRefsById[id] || this.matDialog.getDialogById(id);
-  if (!ref) {
-    console.warn('safeCloseDialogById: dialog ref not found for id', id);
-    return;
-  }
-
-  // índice na sua stack (se existir)
-  const idx = this.dialogStack.indexOf(ref);
-  // desiredLength: quando a lista de dialogs abertos tiver <= idx+1 já é seguro fechar
-  // se idx === -1 então não temos a stack, então espera até que openDialogs.length <= 1 (fallback)
-  const desiredLength = idx >= 0 ? idx + 1 : 1;
-
-  // espera a pilha do MatDialog estabilizar (ou timeout)
-  await this.waitForOpenDialogsToReach(desiredLength, timeout);
-
-  // FECHAR apenas a ref target
-  try {
-    ref.close();
-  } catch (e) {
-    console.error('safeCloseDialogById: erro ao fechar ref', e);
-  }
-
-  // remover referências locais de forma consistente
-  const stackIndex = this.dialogStack.indexOf(ref);
-  if (stackIndex !== -1) this.dialogStack.splice(stackIndex, 1);
-
-  for (const key in this.dialogRefsById) {
-    if (this.dialogRefsById[key] === ref) delete this.dialogRefsById[key];
-  }
-}
-
-
-
-closeDialogById(id: string) {
-  // Proteção: se overlay ainda não estabilizou, não fecha
-  if (!this.currentDialogCanBeSafelyClosed) {
-    console.warn("Tentando fechar o dialog antes do overlay estar pronto! Agende a ação ou espere o afterClosed do topo.");
-    return;
-  }
-
-  // procura na pilha (ultima prioridade a fechar)
-  const stackIndex = this.dialogStack.findIndex(ref => ref?.id === id);
-  if (stackIndex !== -1) {
-    const ref = this.dialogStack[stackIndex];
-    ref.close();
-    this.dialogStack.splice(stackIndex, 1);
-    // remover do map se presente
-    for (const key in this.dialogRefsById) {
-      if (this.dialogRefsById[key] === ref) delete this.dialogRefsById[key];
-    }
-    return;
-  }
-
-  // tenta pela referência guardada
-  const refFromMap = this.dialogRefsById[id];
-  if (refFromMap) {
-    refFromMap.close();
-    delete this.dialogRefsById[id];
-    return;
-  }
-
-  // fallback por id do MatDialog (pouco provável mas seguro)
-  const ref = this.matDialog.getDialogById(id);
-  if (ref) {
-    ref.close();
-  }
-}
-
-
-private closeDialogByIdForce(id: string) {
-  if (!id) return;
-
-  // 1) tentar fechar a ref guardada
-  const ref = this.dialogRefsById[id];
-  if (ref) {
-    try {
-      ref.close();
-    } catch (e) {
-      // ignore
-    }
-    delete this.dialogRefsById[id];
-    const idx = this.dialogStack.indexOf(ref);
-    if (idx !== -1) this.dialogStack.splice(idx, 1);
-    return;
-  }
-
-  // 2) tentar getDialogById (fallback)
-  const ref2 = this.matDialog.getDialogById(id);
-  if (ref2) {
-    try {
-      ref2.close();
-    } catch (e) {}
-  }
-
-  // NÃO chamamos matDialog.closeAll() aqui — remover para evitar fechar todos os dialogs.
-  // Apenas garanta microtask para estabilizar overlays se necessário
-  Promise.resolve().then(() => {
-    this.cdr.detectChanges();
-  });
-}
-
 
   submitForm(JSONDictionary: IPageStructure, item: FormGroup) {
-    console.log("item no submit form", this.className);
     if (item == null) return;
     this.createSubFormOffline(JSONDictionary, item);
   }
@@ -638,60 +479,29 @@ private closeDialogByIdForce(id: string) {
     return item;
   }
 
-// CREATE offline (submissão) — com proteção contra duplicata e race
-async createSubFormOffline(JSONDictionary: IPageStructure, item: FormGroup) {
-  if (this.isProcessing) return;
-  if (item.invalid) {
-    item.markAllAsTouched();
-    this.matSnackBar.open('Erro ao criar item!', 'Fechar', { duration: 2000 });
-    return;
-  }
+  createSubFormOffline(JSONDictionary: IPageStructure, item: FormGroup) {
+    if (item.invalid) {
+      item.markAllAsTouched();
+      this.matSnackBar.open('Erro ao criar item!', 'Fechar', { duration: 2000 });
+      return;
+    }
 
-  this.isProcessing = true;
-  const value = item.value;
+    this.matDialog.getDialogById(this.id).close();
 
-  // Dedupe
-  const hasId = value && (value.id !== undefined && value.id !== null);
-  const alreadyExists = hasId ? this.itemsDisplayed.some(i => i.id === value.id) : this.itemsDisplayed.some(i => JSON.stringify(i) === JSON.stringify(value));
-  if (!alreadyExists) {
-    this.itemsDisplayed.push(value);
-  }
+    const newItem = item.value;
+    this.itemsDisplayed.push(newItem);
+    const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } = this.getAttributesToSubForm(JSONDictionary);
+    this.createItemsOnList(this.itemsDisplayed, itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm);
 
-  const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } = this.getAttributesToSubForm(JSONDictionary);
-  this.createItemsOnList(this.itemsDisplayed, itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm);
-
-  let valueToInput = this.objectTratament({ ...value });
-  const currentValue = this.inputValue.value || [];
-  const existsInInput = hasId ? (currentValue || []).some((i: any) => i.id === valueToInput.id) : (currentValue || []).some(i => JSON.stringify(i) === JSON.stringify(valueToInput));
-  if (!existsInInput) {
+    let valueToInput = this.objectTratament({ ...newItem });
+    const currentValue = this.inputValue.value || [];
     this.inputValue.setValue([...currentValue, valueToInput]);
   }
-
-  // fecha SÓ o dialog criado por esse id, esperando estabilizar
-this.tryCloseDialog(this.id);
-
-  Promise.resolve().then(() => {
-    this.cdr.detectChanges();
-    this.isProcessing = false;
-  });
-}
-
-tryCloseDialog(dialogId: string) {
-  if (this.currentDialogCanBeSafelyClosed) {
-    this.closeDialogById(dialogId);
-    return;
-  }
-
-  // microtask — extremamente rápido e não causa delay real
-  queueMicrotask(() => this.tryCloseDialog(dialogId));
-}
-
 
   deleteSubForm(items: any[]) {
     let confirmation = confirm("Deseja realmente deletar os itens selecionados?");
     if (!confirmation) return;
     this.selectedItems = []; //Para o botão de deletar não ficar ativo
-    console.log(items)
     let nameClass = this.dataToCreatePage.attributes[this.index].className;
     nameClass = nameClass.charAt(0).toLowerCase() + nameClass.slice(1);
 
@@ -701,11 +511,7 @@ tryCloseDialog(dialogId: string) {
       this.subClassJSONDictionary = JSONDictionary;
 
       items.forEach(item => {
-        if (item.id != null) {
-          this.deleteSubFormOnApi(JSONDictionary, item);
-        } else {
-          this.deleteSubFormOffline(JSONDictionary, item);
-        }
+        this.deleteSubFormOffline(JSONDictionary, item);
       });
     });
   }
@@ -741,39 +547,12 @@ tryCloseDialog(dialogId: string) {
     this.matSnackBar.open('Item deletado com sucesso!', 'Fechar', { duration: 2000 });
   }
 
-
-  deleteSubFormOnApi(JSONDictionary: IPageStructure, item: any) {
-    // Evita dupla deleção
-    if (!item?.id) {
-      this.deleteSubFormOffline(JSONDictionary, item);
-      return;
-    }
-    this.http.delete(`${environment.backendUrl}/${JSONDictionary.config.apiUrl}/${item.id}`)
-      .pipe(takeUntil(this.ngUnsubscribe))
-      .subscribe({
-        next: () => {
-          // 🔒 Evita apagar duas vezes
-          const aindaExiste = this.itemsDisplayed.find(i => i.id === item.id);
-          if (aindaExiste) {
-            this.deleteSubFormOffline(JSONDictionary, item);
-          }
-
-          this.matSnackBar.open('Item deletado com sucesso!', 'Fechar', { duration: 2000 });
-        },
-        error: (err) => {
-          console.error('Erro ao deletar no backend:', err);
-          this.matSnackBar.open('Erro ao deletar item!', 'Fechar', { duration: 2000 });
-        }
-      });
-  }
-
   private getAttributesToSubForm(JSONDictionary: IPageStructure) {
     let itemDisplayedOnSubFormType = [];
     let objectDisplayedValueOnSubForm = [];
     let attributesOnSubForm = [];
 
     JSONDictionary.attributes.forEach((element) => {
-      console.log(element)
       itemDisplayedOnSubFormType.push(element.type);
       objectDisplayedValueOnSubForm.push(element.name);
       attributesOnSubForm.push(element);
@@ -796,19 +575,14 @@ tryCloseDialog(dialogId: string) {
 
 
   private async displayDataOnEdit() {
-    console.log('[DEBUG] inputValue inicial:', this.inputValue);
-
     const data = this.inputValue.value;
     if (!data || data.length === 0) {
-      console.log('[DEBUG] Nenhum valor em inputValue para carregar.');
       return;
     }
 
     const apiUrl = environment.backendUrl + '/' + this.apiUrl;
-    console.log('[DEBUG] Buscando dados de edição em:', apiUrl);
 
     this.getItensFromApiOnEdit(data, apiUrl).subscribe((items) => {
-      console.log('[DEBUG] Itens recebidos da API:', items);
       this.itemsDisplayed = items;
 
       let nameClass = this.dataToCreatePage.attributes[this.index].className;
@@ -827,41 +601,6 @@ tryCloseDialog(dialogId: string) {
           this.eventSelectedValues.emit(data);
         });
     });
-  }
-
-  private async displayDataOnEditBeforeSave() {
-    console.log('[DEBUG] inputValue inicial:', this.inputValue);
-
-    const data = this.inputValue.value;
-    if (!data || data.length === 0) {
-      console.log('[DEBUG] Nenhum valor em inputValue para carregar.');
-      return;
-    }
-
-    // Usar diretamente os dados do FormControl
-    this.itemsDisplayed = data;
-    console.log('[DEBUG] Itens carregados diretamente do inputValue:', this.itemsDisplayed);
-    // Agora gerar o subform
-    let nameClass = this.dataToCreatePage.attributes[this.index].className;
-    nameClass = nameClass.charAt(0).toLowerCase() + nameClass.slice(1);
-    const jsonPath = environment.jsonPath + nameClass + ".json";
-
-    this.formGeneratorService.getJSONFromDicionario(jsonPath)
-      .pipe(takeUntil(this.ngUnsubscribe))
-      .subscribe((JSONDictionary: IPageStructure) => {
-        this.subClassJSONDictionary = JSONDictionary;
-        const { itemDisplayedOnSubFormType, objectDisplayedValueOnSubForm, attributesOnSubForm } =
-          this.getAttributesToSubForm(JSONDictionary);
-
-        this.createItemsOnList(
-          this.itemsDisplayed,
-          itemDisplayedOnSubFormType,
-          objectDisplayedValueOnSubForm,
-          attributesOnSubForm
-        );
-
-        this.eventSelectedValues.emit(data);
-      });
   }
 
   private getVisibleList() {
